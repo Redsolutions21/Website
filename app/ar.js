@@ -274,5 +274,9 @@ const AR={
 "Same reel with different openings. Untick any you don't want.": "نفس الريل ببدايات مختلفة. شيل الصح عن اللي ما تبيه.",
 "Tick at least one.": "اختار واحد على الأقل.",
 "If you approve, {n} go out, the first {x}.": "إذا وافقت، ينزلون {n}، وأولهم {x}.",
-"Tick at least one video first.": "اختار فيديو واحد على الأقل."
+"Tick at least one video first.": "اختار فيديو واحد على الأقل.",
+"Yesterday": "أمس",
+"Not delivered": "ما وصلت",
+"Not delivered. Their 24 hours had passed.": "ما وصلت. عدّت الـ 24 ساعة حقتهم.",
+"Ready. Tap again to play": "جاهز. اضغط مرة ثانية"
 };

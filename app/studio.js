@@ -15,11 +15,11 @@ window.studioDraw=()=>{
   const L=$("list"),out=[],y=L.scrollTop;$("filters").hidden=true;$("sum").className="";
   if(view==="more"){$("sum").textContent=t("More");
     for(const [k,l,s]of[...(ME.owner?[["quotes","Supplier quotes","Prices side by side"],["costs","Costs","Credits and paid messages"],["results","Results","Chats, replies and leads this week"],["team","Team","Who can sign in, and what they see"]]:[]),["settings","Settings","Notifications, language, sign out"]]){const b=btn("row","",()=>{sel=k;PANES[k]();draw()});b.setAttribute("aria-current",sel===k);b.append(el("b","",t(l)),el("div","r2",t(s)));out.push(b)}
-    L.replaceChildren(...out);return}
+    same(L,out);return}
   if(!ST){$("sum").textContent=stErr?t("Couldn't load this"):t("Loading…");L.replaceChildren(...(stErr?[el("p","note err",stErr)]:[]));return}
   if(view==="todo"){const w=waiting(),hot=people().filter(q=>q.hot);
     $("sum").textContent=w.length?(w.length>1?t("{n} things wait for your yes",{n:w.length}):t("1 thing waits for your yes")):t("Nothing waits for you");
-    const accs=[...new Set(w.map(i=>i.account))];if(accs.length>1){$("filters").hidden=false;$("filters").replaceChildren(pills([["",t("All")],...accs.map(a=>[a,accName(a)])].map(([a,l])=>pill(l+" "+w.filter(i=>!a||i.account===a).length,fAcc===a,()=>{fAcc=a;draw()}))))}
+    const accs=[...new Set(w.map(i=>i.account))];if(accs.length>1){$("filters").hidden=false;setBars(pills([["",t("All")],...accs.map(a=>[a,accName(a)])].map(([a,l])=>pill(l+" "+w.filter(i=>!a||i.account===a).length,fAcc===a,()=>{fAcc=a;draw()}))))}
     if(!accs.includes(fAcc))fAcc="";
     for(const q of fAcc?[]:hot){const b=btn("row hot","",()=>open(q.k));const a=el("div","r1");a.append(el("b","",q.name));b.append(a,el("div","r2",q.ask.text.replace(NEED,"")),el("span","tag hot",label(q.ask,q)));out.push(b)}
     for(const i of w.filter(i=>!fAcc||i.account===fAcc))out.push(card(i));
@@ -31,7 +31,7 @@ window.studioDraw=()=>{
     for(const a of A){const [d,x]=state(a),b=btn("row","",()=>{sel=a.id;account(a.id);draw()});b.setAttribute("aria-current",sel===a.id);const r=el("div","r1"),h=el("b","",a.name);h.prepend(el("i","dot "+d));r.append(h,el("span","",a.gap==null?t("never posted"):a.gap===0?t("posted today"):t("{n} d ago",{n:a.gap})));
       b.append(r,el("div","r2",x));out.push(b)}
     if(ST.up)out.push(el("p","note",t("Green: posting. Yellow: slowing down. Red: quiet for too long.")))}
-  L.replaceChildren(...out);L.scrollTop=y;
+  same(L,out);L.scrollTop=y;
 };
 const state=a=>{const late=a.gap==null||a.gap>a.every,d=!late?"":a.queued?"w":"b",p=[];
   if(a.next)p.push(t("Next: {x}",{x:when(a.next)}));if(a.wait)p.push(t("{n} waiting for your yes",{n:a.wait}));if(a.holds)p.push(t("{n} ready posts on hold",{n:a.holds}));if(a.failed)p.push(t("{n} failed this week",{n:a.failed}));

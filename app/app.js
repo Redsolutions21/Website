@@ -1,4 +1,5 @@
 // Red Solutions app: sign-in, chats, notifications. Brand and server addresses live in config.json.
+const OUT=/^(?:MESSAGE SENT|QUOTE REQUEST sent) \S+ to .*? \(WhatsApp (\d+)\), asked by [^:]*: ([\s\S]*?)\.? When this number replies/;
 const DEMO=/[?&]demo\b/.test(location.search),STORE="rs-app-token";
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),HOME=navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
 const ARX=/[\u0600-\u06FF]/,DAY=864e5,ALL="everyone",NEW="new",SENT="Already sent to them: ",NEED=/^(HUMAN REQUESTED|QUESTION|PROBLEM)\s*:\s*/i;
@@ -16,7 +17,11 @@ let CFG={},token=mem.get(STORE),ME={owner:true,name:""},TEAM=[],OWN=[],AG={},NAM
 const det={};
 const loc=()=>lang==="ar"?"ar-KW-u-nu-latn":"en-GB";
 const ago=x=>{const m=Math.max(0,(Date.now()-x)/6e4);return m<1?t("now"):m<60?t("{n} min",{n:Math.floor(m)}):m<1440?t("{n} h",{n:Math.floor(m/60)}):t("{n} d",{n:Math.floor(m/1440)})};
-const clock=x=>new Date(x).toLocaleTimeString(loc(),{hour:"numeric",minute:"2-digit"});
+const clock=x=>new Date(x).toLocaleTimeString(loc(),{hour:"numeric",minute:"2-digit",hour12:true});
+const stamp=x=>{const d=new Date(x).toDateString();return d===new Date().toDateString()?clock(x):d===new Date(Date.now()-DAY).toDateString()?t("Yesterday")+" "+clock(x):new Date(x).toLocaleDateString(loc(),{day:"numeric",month:"short"})+" "+clock(x)};
+// keep the nodes that did not change, so nothing flashes, jumps or loses a tap
+const sync=(box,out)=>{const w=new Set(out);for(const c of[...box.children])if(!w.has(c))c.remove();out.forEach((e,i)=>{if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)})};
+const same=(box,out)=>{const o=[...box.children],used=new Set();sync(box,out.map(e=>{const h=e.outerHTML,k=o.find(x=>!used.has(x)&&x.h===h);if(k){used.add(k);return k}e.h=h;return e}))};
 const dayOf=x=>new Date(x).toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"});
 
 async function api(action,o={},url){
@@ -35,30 +40,34 @@ function people(){
     const lastAct=Math.max(0,...mine.filter(r=>["takeover","handback","human_msg","guidance"].includes(r.kind)).map(r=>r.id));
     const needs=mine.filter(r=>NEED.test(r.text||"")&&r.status==="open").sort((a,b)=>b.id-a.id),ask=needs[0];
     const own=mine.filter(r=>r.kind==="human_msg"||(r.kind==="guidance"&&r.text.startsWith(SENT))).map(r=>({who:"me",by:r.by,t:Date.parse(r.createdAt),x:r.text.replace(SENT,"")}));
+    const sent=rows.filter(r=>r.assistant===aid).map(r=>[r,OUT.exec(r.text||"")]).filter(([,m])=>m&&m[1]===p).map(([r,m])=>({who:"agent",t:Date.parse(r.createdAt),x:m[2],id:"o"+r.id})).filter(o=>!cs.some(c=>Math.abs(c.start*1e3-o.t)<6e4&&(!det[c.id]?.msgs.length||det[c.id].msgs[0].who==="agent")));
     const told=mine.filter(r=>r.kind==="guidance"&&!r.text.startsWith(SENT)&&r.status==="open").map(r=>({who:"tell",t:Date.parse(r.createdAt),x:r.text,id:r.id}));
     let lastIn=0,last=0,n=0,prev="";
     for(const c of cs){const s=c.start*1e3,d=det[c.id];
       if(d)for(const m of d.msgs){if(m.who==="them"){n++;lastIn=Math.max(lastIn,m.t)}if(m.t>=last){last=m.t;prev=(m.v==="note"?"🎤 ":"")+(m.x||(m.f?(m.f[0].m.startsWith("image")?t("Photo"):t("File")):""))}}
       else{n+=c.n;if(c.n)lastIn=Math.max(lastIn,s);if(s>=last){last=s;if(c.title)prev=c.title}}}
     for(const o of own)if(o.t>=last){last=o.t;prev=t("You: ")+o.x}
+    const wrote=cs.flatMap(c=>det[c.id]?det[c.id].msgs.filter(m=>m.who==="them").map(m=>m.t):c.n?[c.start*1e3]:[]);
+    for(const o of sent){o.lost=!wrote.some(w=>w<=o.t+6e4&&o.t-w<DAY);if(o.t>=last){last=o.t;prev=(o.lost?t("Not delivered")+": ":"")+o.x}}
     const saved=mine.find(r=>r.kind==="contact")?.text,on=sw?.kind==="takeover";
-    return{k,aid,ag,p,cs,sw,ask,needs,own,told,on,hot:!!ask&&ask.id>lastAct,n,last,lastIn,prev,saved,name:NAMES[p]?.[0]||saved||"+"+p,cat:NAMES[p]?.[1]||"New number"};
+    return{k,aid,ag,p,cs,sw,ask,needs,own,told,sent,on,hot:!!ask&&ask.id>lastAct,n,last,lastIn,prev,saved,name:NAMES[p]?.[0]||saved||"+"+p,cat:NAMES[p]?.[1]||"New number"};
   }).filter(q=>q.ag).sort((a,b)=>(b.hot-a.hot)||(b.on-a.on)||(b.last-a.last));
 }
 const boss=()=>Object.keys(AG).find(i=>AG[i].pause)||"",bn=()=>AG[boss()]?.name||"";
 const greet=(q,x)=>{const n=/Prospect|Test/.test(q.cat)?"":(NAMES[q.p]?.[0]||q.saved||"").replace(/\s*\(.*?\)/g,"").trim();return n||q.ag.noName[ARX.test(x)?"ar":"en"]};
 const look=(q,x)=>q.ag.look[ARX.test(x)?"ar":"en"].replace("{n}",()=>greet(q,x)).replace("{t}",()=>x);
 const phone=()=>{const d=dig($("nTo").value).replace(/^00/,"");return d.length===8?"965"+d:d};
-const fresh=()=>{const a=$("nAg").value||boss()||Object.keys(AG)[0];return{k:NEW,p:phone(),aid:a,ag:AG[a],cat:"",saved:$("nName").value.trim(),own:[],told:[],needs:[],cs:[],lastIn:0}};
+const fresh=()=>{const a=$("nAg").value||boss()||Object.keys(AG)[0];return{k:NEW,p:phone(),aid:a,ag:AG[a],cat:"",saved:$("nName").value.trim(),own:[],told:[],sent:[],needs:[],cs:[],lastIn:0}};
 const rules=()=>rows.filter(r=>r.assistant===boss()&&r.kind==="guidance"&&r.about===ALL&&r.status==="open").sort((a,b)=>a.id-b.id);
 const label=(r,q)=>/^HUMAN/i.test(r.text)?t("Wants to talk to a person"):/^PROBLEM/i.test(r.text)?t("Problem"):t("{n} has a question",{n:q.ag.name});
 const TABS=[["all","All",()=>true],["hot","Needs you",q=>q.hot],["mine","You're in",q=>q.on],["yes","Replied",q=>q.n],["no","No reply",q=>!q.n]];
 const pill=(l,on,f)=>{const b=btn("",l,f);b.setAttribute("aria-pressed",on);return b};
+const setBars=(...n)=>{const f=$("filters"),x=[...f.children].map(e=>e.scrollLeft);f.replaceChildren(...n);[...f.children].forEach((e,i)=>e.scrollLeft=x[i]||0)};
 const pills=a=>{const d=el("div","scroll");d.append(...a);return d};
 const ICON={chats:"M4 5h16v11H9l-5 4z",todo:"M5 12.5l4.5 4.5L19 7",acc:"M4 20V10M10 20V4M16 20v-7M21 20H3",more:"M4 7h16M4 12h16M4 17h16"};
 function nav(){
   const hot=people().filter(q=>q.hot).length,todo=ME.owner?window.todoCount?.()||0:0;
-  $("nav").replaceChildren(...[["chats","Chats",hot],...(ME.owner?[["todo","To approve",todo],["acc","Accounts",0]]:[]),["more","More",0]].map(([k,l,n])=>{const b=btn("","",()=>go(k));b.append(svg(ICON[k]),el("span","",t(l)));if(n)b.append(el("i","",n));b.setAttribute("aria-pressed",view===k);return b}));
+  same($("nav"),[["chats","Chats",hot],...(ME.owner?[["todo","To approve",todo],["acc","Accounts",0]]:[]),["more","More",0]].map(([k,l,n])=>{const b=btn("","",()=>go(k));b.append(svg(ICON[k]),el("span","",t(l)));if(n)b.append(el("i","",n));b.setAttribute("aria-pressed",view===k);return b}));
   try{const n=hot+todo;(n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.())?.catch?.(()=>{})}catch{}
 }
 function go(v){if(sel)draft[sel]=$("text").value;view=v;sel=null;msg="";$("list").scrollTop=0;draw();if(v!=="chats")window.studioOpen?.(v)}
@@ -69,42 +78,51 @@ function draw(){
     const every=people(),ps=agent?every.filter(q=>q.aid===agent):every,hot=ps.filter(q=>q.hot).length;
     $("sum").className="";$("sum").textContent=hot?(hot>1?t("{n} chats need you",{n:hot}):t("1 chat needs you")):t("No chat needs you right now");
     const ags=Object.entries(AG);
-    $("filters").replaceChildren(...(ags.length>1?[pills([["",t("All")],...ags.map(([i,a])=>[i,a.name])].map(([i,l])=>pill(l+" "+every.filter(q=>!i||q.aid===i).length,agent===i,()=>{agent=i;draw()})))]:[]),pills(TABS.map(([k,l,f])=>pill(t(l)+" "+ps.filter(f).length,tab===k,()=>{tab=k;draw()}))));
+    setBars(...(ags.length>1?[pills([["",t("All")],...ags.map(([i,a])=>[i,a.name])].map(([i,l])=>pill(l+" "+every.filter(q=>!i||q.aid===i).length,agent===i,()=>{agent=i;draw()})))]:[]),pills(TABS.map(([k,l,f])=>pill(t(l)+" "+ps.filter(f).length,tab===k,()=>{tab=k;draw()}))));
     const list=ps.filter(TABS.find(x=>x[0]===tab)[2]),y=$("list").scrollTop,out=[];
     if(ME.owner&&boss()&&(!agent||agent===boss())){const n=rules().length,g=btn("row","",()=>open(ALL));g.setAttribute("aria-current",sel===ALL);g.append(el("b","",t("Rules for {n}",{n:bn()})),el("div","r2",n?t("{n} rules from you, for every chat",{n}):t("Tell her something for every chat")));out.push(g)}
     for(const q of list){const b=btn("row"+(q.hot?" hot":""),"",()=>open(q.k));b.setAttribute("aria-current",sel===q.k);
-      const a=el("div","r1"),nm=el("b","",q.name),pv=el("div","r2",q.hot?q.ask.text.replace(NEED,""):q.prev||t(q.cat));nm.dir=pv.dir="auto";a.append(nm,el("span","",ago(q.last)));
+      const a=el("div","r1"),nm=el("b","",q.name),pv=el("div","r2",q.hot?q.ask.text.replace(NEED,""):q.prev||t(q.cat));nm.dir=pv.dir="auto";a.append(nm,el("span","",stamp(q.last)));
       b.append(a,pv,el("span","tag"+(q.hot?" hot":q.on?" mine":""),q.hot?label(q.ask,q):q.on?t("A person is in this chat"):(agent||ags.length<2?"":q.ag.name+" · ")+t(q.cat)+(q.n?"":" · "+t("no reply yet"))));out.push(b)}
     if(!list.length)out.push(el("p","note",t("Nobody here right now.")));
-    $("list").replaceChildren(...out);$("list").scrollTop=y}
+    same($("list"),out);$("list").scrollTop=y}
   else if(C){$("sum").textContent=t("Loading the chats…");$("list").replaceChildren()}
   else window.studioDraw?.();
   drawAsk();
   drawChat(!C||!sel?null:sel===ALL?{p:ALL,k:ALL,rules:rules()}:sel===NEW?fresh():people().find(q=>q.k===sel));
 }
 /* ---------- one chat ---------- */
-let sig="";
-const tellBox=r=>{const d=el("div","tell",r.text);d.dir="auto";d.prepend(el("small","",t("You told {n}",{n:bn()})));d.append(btn("link",t("Remove"),()=>act(async()=>{msg=t("Removing…");draw();await api("close",{ids:[r.id]});await load(true);msg=t("Removed.")})));return d};
+let sig="",held=new Map();const kept=(use,k,f)=>{const e=held.get(k)||f();use.set(k,e);return e};
+const tellBox=r=>{const d=el("div","tell",r.text);d.dir="auto";d.prepend(el("small","",t("You told {n}",{n:bn()})));if(r.t)d.append(el("small","",clock(r.t)));d.append(btn("link",t("Remove"),()=>act(async()=>{msg=t("Removing…");draw();await api("close",{ids:[r.id]});await load(true);msg=t("Removed.")})));return d};
 const zoom=u=>{$("zoom").querySelector("img").src=u;$("zoom").hidden=false};$("zoom").onclick=()=>{$("zoom").hidden=true};
 /* voice notes: one recording per conversation, each note starts at its own second */
-let player=null,playing="";const clips={};
+let player=null,playing="",stage="";const clips={};
+// iPhone only lets sound start inside the tap itself, so a silent clip starts there and the note follows on the same player
+const HUSH="data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==";
+const face=b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on&&stage!=="load"?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.classList.toggle("load",on&&stage==="load");b.lastChild.textContent=!on?(b.dataset.e||t("Voice note")):stage==="load"?t("Loading…"):t("Playing, tap to stop")};
+const draw2=()=>document.querySelectorAll(".vn").forEach(face);
+const hush=()=>{playing="";stage="";player?.pause();draw2()};
 async function voice(cid,m,b){
-  const key=cid+m.at,lab=b.lastChild;if(playing===key){player?.pause();playing="";draw2();return}
-  player?.pause();playing=key;lab.textContent=t("Loading…");
-  try{clips[cid]??=DEMO?null:await api("audio",{id:cid}).then(r=>URL.createObjectURL(new Blob([Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0))],{type:"audio/mpeg"})));
-    if(playing!==key)return;if(!clips[cid]){lab.textContent=t("No sound in the demo");playing="";return}
-    player??=new Audio();if(player.src!==clips[cid]){player.src=clips[cid];await new Promise((a,z)=>{player.onloadedmetadata=a;player.onerror=z})}
-    player.currentTime=m.at;player.ontimeupdate=()=>{if(m.end&&player.currentTime>=m.end){player.pause();playing="";draw2()}};player.onended=()=>{playing="";draw2()};await player.play();draw2()}
-  catch(e){playing="";lab.textContent=e.message&&!e.name?.includes("Error")?e.message:t("Couldn't play it. Tap to try again.")}}
-const draw2=()=>document.querySelectorAll(".vn").forEach(b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.lastChild.textContent=on?t("Playing, tap to stop"):t("Voice note")});
+  const key=cid+m.at;if(playing===key){hush();return}
+  player??=new Audio();player.ontimeupdate=player.onended=null;player.pause();playing=key;stage="load";delete b.dataset.e;const first=!clips[cid];
+  if(first&&!DEMO){player.src=HUSH;player.play().catch(()=>{})}draw2();
+  const mine=()=>playing===key;
+  try{
+    if(first){clips[cid]=DEMO?null:await api("audio",{id:cid}).then(r=>URL.createObjectURL(new Blob([Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0))],{type:"audio/mpeg"})));if(!mine())return;if(!clips[cid])throw new Error(t("No sound in the demo"))}
+    if(player.src!==clips[cid]){player.src=clips[cid];player.load()}
+    const go=player.play();
+    go.catch(()=>{});if(player.readyState<1){const meta=new Promise((a,z)=>{const k=setTimeout(()=>z(new Error("slow")),15e3),f=g=>()=>{clearTimeout(k);g()};player.addEventListener("loadedmetadata",f(a),{once:true});player.addEventListener("error",f(()=>z(new Error("bad"))),{once:true})});meta.catch(()=>{});await Promise.race([meta,go.then(()=>meta)])}
+    if(!mine())return;player.currentTime=m.at;await go;if(!mine())return;stage="on";
+    player.ontimeupdate=()=>{if(m.end&&player.currentTime>=m.end)hush()};player.onended=hush;draw2()}
+  catch(e){if(!mine())return;b=[...document.querySelectorAll(".vn")].find(x=>x.dataset.k===key)||b;b.dataset.e=e.name==="NotAllowedError"?t("Ready. Tap again to play"):["slow","bad"].includes(e.message)||e.name!=="Error"?t("Couldn't play it. Tap to try again."):e.message;hush()}}
 function bubble(m,q,nm){
   const e=el("div","m "+(m.who==="them"?"":m.who==="me"?"me":"us"));e.dir="auto";
   const x=m.x||"",qt=x.match(/^\[In reply to (?:user|agent) message: "([\s\S]*?)"\]\s*/);if(qt)e.append(el("span","q",qt[1].slice(0,90)));
-  for(const f of m.f||[]){if(f.m.startsWith("image")){const i=el("img");i.src=f.u;i.alt=t("Photo");i.loading="lazy";i.onclick=()=>zoom(f.u);e.append(i)}else{const a=el("a","file");a.href=f.u;a.target="_blank";a.rel="noopener";a.append(svg("M7 3h7l5 5v13H7zM14 3v5h5"),el("span","",f.n));e.append(a)}}
-  if(m.v==="note"){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=m.c+m.at;b.append(el("span"),el("span","",t("Voice note")));b.firstChild.append(svg("M8 5l11 7-11 7z"));e.append(b)}
-  e.append(x.slice(qt?qt[0].length:0).replace(/^User reacted with /,t("Reacted ")),el("small","",(m.who==="them"?(m.v==="call"?t("On a call")+" · ":""):m.who==="me"?(m.by&&m.by!==ME.name?m.by:t("You"))+" · ":nm+" · ")+clock(m.t)));return e}
+  for(const f of m.f||[]){if(f.m.startsWith("image")){const i=el("img");i.src=f.u;i.alt=t("Photo");i.onclick=()=>zoom(i.src);e.append(i)}else{const a=el("a","file");a.href=f.u;a.target="_blank";a.rel="noopener";a.append(svg("M7 3h7l5 5v13H7zM14 3v5h5"),el("span","",f.n));e.append(a)}}
+  if(m.v==="note"){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=m.c+m.at;b.append(el("span"),el("span"));e.append(b);face(b)}
+  e.append(x.slice(qt?qt[0].length:0).replace(/^User reacted with /,t("Reacted ")),el("small","",(m.who==="them"?(m.v==="call"?t("On a call")+" · ":""):m.who==="me"?(m.by&&m.by!==ME.name?m.by:t("You"))+" · ":nm+" · ")+clock(m.t)));if(m.lost)e.append(el("small","lost",t("Not delivered. Their 24 hours had passed.")));return e}
 function drawChat(q){
-  $("chat").hidden=!q;$("empty").hidden=!!q||!$("pane").hidden;if(!q){sig="";return}$("pane").hidden=true;
+  $("chat").hidden=!q;$("empty").hidden=!!q||!$("pane").hidden;if(!q){sig="";held=new Map();return}$("pane").hidden=true;
   const R=q.p===ALL,N=q.k===NEW,full=R||q.ag.pause,tell=R||(mode==="reem"&&!q.on&&full),nm=R?bn():q.ag.name;
   $("take").hidden=R||N||!full;$("modes").hidden=R||N||q.on||!full;$("newf").hidden=!N;$("mReem").textContent=t("Tell {n} privately",{n:bn()});
   $("mThem").setAttribute("aria-pressed",!tell);$("mReem").setAttribute("aria-pressed",tell);$("send").textContent=tell?t("Save"):t("Send");
@@ -120,18 +138,21 @@ function drawChat(q){
   if(N){$("name").textContent=t("New chat");$("sub").textContent=t("Message someone first");if(sig!=="new"){sig="new";$("msgs").replaceChildren()}preview(pre);return}
   $("name").textContent=q.name;$("sub").textContent=nm+" · +"+q.p;
   const k=$("take");k.textContent=q.on?t("Hand back"):t("Take over");k.className="btn"+(q.on?"":" fill");k.disabled=busy;
-  const all=[...q.own,...q.told],miss=q.cs.filter(c=>!det[c.id]).length;for(const c of q.cs)all.push(...(det[c.id]?.msgs||[]));all.sort((a,b)=>a.t-b.t);
-  const s=lang+q.k+miss+all.map(m=>m.t+m.who+(m.x||"").length+(m.id||"")+(m.f?"f":"")).join();
-  if(s!==sig){const box=$("msgs"),end=!sig.startsWith(lang+q.k)||box.scrollHeight-box.scrollTop-box.clientHeight<90;sig=s;let d="";const out=[];
-    if(miss)out.push(el("p","day",t("Loading earlier messages…")));
-    for(const m of all){const k=dayOf(m.t);if(k!==d)out.push(el("p","day",d=k));out.push(m.who==="tell"?tellBox({id:m.id,text:m.x}):bubble(m,q,nm))}
-    box.replaceChildren(...out);if(end){box.scrollTop=box.scrollHeight;box.querySelectorAll("img").forEach(i=>i.addEventListener("load",()=>box.scrollTop=box.scrollHeight,{once:true}))}}
+  const all=[...q.own,...q.told,...q.sent],miss=q.cs.filter(c=>!det[c.id]).length;for(const c of q.cs)all.push(...(det[c.id]?.msgs||[]));all.sort((a,b)=>a.t-b.t);
+  const s=lang+q.k+"|"+miss+all.map(m=>m.t+m.who+(m.x||"").length+(m.id||"")+(m.f?"f":"")+(m.lost?"x":"")).join();
+  if(s!==sig){const box=$("msgs"),was=sig.startsWith(lang+q.k+"|"),low=()=>box.scrollHeight-box.scrollTop-box.clientHeight,gap=low(),end=!was||gap<90;sig=s;let d="";const out=[],use=new Map(),n={};
+    if(miss)out.push(kept(use,"miss",()=>el("p","day",t("Loading earlier messages…"))));
+    for(const m of all){const k=dayOf(m.t);if(k!==d){d=k;out.push(kept(use,"d"+k,()=>el("p","day",k)))}
+      let id=[m.t,m.who,m.c||"",m.id||"",(m.x||"").length,m.lost?1:0].join();n[id]=(n[id]||0)+1;id+="#"+n[id];
+      const e=kept(use,id,()=>m.who==="tell"?tellBox({id:m.id,text:m.x,t:m.t}):bubble(m,q,nm));
+      if(m.f)e.querySelectorAll("img,a.file").forEach((x,i)=>{const f=m.f[i];if(f&&(x.tagName==="A"||(x.complete&&!x.naturalWidth))&&(x.href||x.src)!==f.u)x[x.tagName==="A"?"href":"src"]=f.u});out.push(e)}
+    if(!was)box.replaceChildren();held=use;sync(box,out);box.scrollTop=end?box.scrollHeight:box.scrollHeight-box.clientHeight-gap}
   preview(pre);
 }
 function preview(x){const o=$("pv");if(o&&o.dataset.x===x)return;o?.remove();if(!x)return;const e=el("div","tell",x);e.id="pv";e.dir="auto";e.dataset.x=x;e.prepend(el("small","",t("They will see")));e.style.alignSelf="flex-end";const b=$("msgs");b.append(e);b.scrollTop=b.scrollHeight}
 const grow=e=>{e.style.height="auto";e.style.height=e.scrollHeight+3+"px"};
-async function open(k){if(sel)draft[sel]=$("text").value;view="chats";sel=k;mode="them";msg="";isErr=false;armed="";$("pane").hidden=true;$("text").value=draft[k]||"";draw();grow($("text"));if(k!==ALL&&k!==NEW)await details(k)}
-const shut=()=>{if(sel)draft[sel]=$("text").value;document.activeElement?.blur();player?.pause();playing="";document.querySelectorAll("#paneB video,#paneB audio").forEach(v=>v.pause());sel=null;$("pane").hidden=true;draw()};
+async function open(k){if(sel)draft[sel]=$("text").value;if(k!==sel){sig="";held=new Map()}view="chats";sel=k;mode="them";msg="";isErr=false;armed="";$("pane").hidden=true;$("text").value=draft[k]||"";draw();grow($("text"));if(k!==ALL&&k!==NEW)await details(k)}
+const shut=()=>{if(sel)draft[sel]=$("text").value;document.activeElement?.blur();hush();document.querySelectorAll("#paneB video,#paneB audio").forEach(v=>v.pause());sel=null;$("pane").hidden=true;draw()};
 document.querySelectorAll(".back").forEach(b=>b.onclick=shut);
 $("mThem").onclick=()=>{mode="them";msg="";draw()};$("mReem").onclick=()=>{mode="reem";msg="";draw()};
 let tick;$("text").oninput=()=>{grow($("text"));if(sel)draft[sel]=$("text").value;armed="";msg="";isErr=false;clearTimeout(tick);tick=setTimeout(draw,200)};
@@ -143,7 +164,7 @@ $("refresh").onclick=()=>{msg="";load();window.studioLoad?.()};
 async function read(ids){for(let i=0;i<ids.length;i+=20){const r=await api("chats",{ids:ids.slice(i,i+20)});for(const c of r.chats){const vs=c.msgs.filter(m=>m.at!=null),t0=c.msgs[0]&&vs[0]?vs[0].t-vs[0].at*1e3:0;for(const m of c.msgs)m.c=c.id;for(const m of vs){const nx=c.msgs.find(x=>x.who==="agent"&&x.t>m.t);if(nx)m.end=(nx.t-t0)/1e3}det[c.id]={at:Date.now(),status:c.status,msgs:c.msgs}}}}
 const old=(c,ms)=>{const d=det[c.id];return!d||((c.status!=="done"||d.status!=="done")&&Date.now()-d.at>ms)||(d.msgs.some(m=>m.f)&&Date.now()-d.at>6e5)};
 async function details(k,ms=5e3){const q=people().find(x=>x.k===k);if(!q)return;const ids=q.cs.filter(c=>old(c,ms)).map(c=>c.id).reverse();if(!ids.length)return;
-  try{await read(ids);sig=""}catch(e){if(sel===k){msg=t("Couldn't load this chat.")+" "+e.message;isErr=true}}draw()}
+  try{await read(ids)}catch(e){if(sel===k){msg=t("Couldn't load this chat.")+" "+e.message;isErr=true}}draw()}
 let running=null;
 async function load(must){
   if(running){await running;if(!must)return}
@@ -201,7 +222,7 @@ $("askb").onclick=async()=>{const b=$("askb");b.disabled=true;try{await setPush(
 
 /* ---------- sign in ---------- */
 function words(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-l]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.l)));document.querySelectorAll(".lang").forEach(e=>e.textContent=lang==="ar"?"English":"العربية");$("nTo").placeholder=t("8 digits, or with country code");$("nName").placeholder=t("Used in the greeting")}
-function setLang(l){lang=l;mem.set("rs-lang",l);sig="";words();draw();window.studioRedo?.()}
+function setLang(l){lang=l;mem.set("rs-lang",l);sig="";held=new Map();words();draw();window.studioRedo?.()}
 document.querySelector(".lang").onclick=()=>setLang(lang==="ar"?"en":"ar");
 function show(){const s=DEMO||!!token;$("in").hidden=s;$("app").hidden=!s;$("inst").hidden=!IOS||HOME}
 const say=(x,bad)=>{$("inE").textContent=x;$("inE").className=bad?"err":""};
@@ -215,7 +236,7 @@ $("demo").onclick=()=>location.href="./?demo";
 const vv=window.visualViewport;vv?.addEventListener("resize",()=>{const kb=innerHeight-vv.height>120,s=document.documentElement.style;s.setProperty("--h",kb?vv.height+"px":"100dvh");s.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)});
 const jump=p=>{if(p==="todo"){go("todo");window.studioLoad?.();return}p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
 addEventListener("load",async()=>{
-  try{CFG=await(await fetch("config.json?v=5")).json()}catch{CFG={}}
+  try{CFG=await(await fetch("config.json?v=6")).json()}catch{CFG={}}
   document.title=CFG.name||"App";document.querySelectorAll(".logo").forEach(i=>{i.src=CFG.logo;i.alt=CFG.name});
   if(CFG.blue){document.documentElement.style.setProperty("--blue",`light-dark(${CFG.blue[0]},${CFG.blue[1]})`)}
   if(DEMO)$("mf").href="manifest-demo.json";$("em").value=mem.get("rs-mail")||"";words();

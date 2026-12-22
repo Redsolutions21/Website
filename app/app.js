@@ -148,7 +148,7 @@ let running=null;
 async function load(must){
   if(running){await running;if(!must)return}
   let end;running=new Promise(r=>end=r);
-  try{const r=await api("list");ME=r.me||{owner:true,name:"Ebrahim"};TEAM=r.team||[];OWN=r.own||[];AG=Object.fromEntries(r.agents.map(a=>[a.id,a]));NAMES=r.names||{};convs=r.convs.filter(c=>AG[c.agent]);rows=r.rows;loaded=true;$("at").textContent=t("Updated {x}",{x:clock(Date.now())});$("at").className="";
+  try{const r=await api("list");ME=r.me||{owner:true,name:""};TEAM=r.team||[];OWN=r.own||[];AG=Object.fromEntries(r.agents.map(a=>[a.id,a]));NAMES=r.names||{};convs=r.convs.filter(c=>AG[c.agent]);rows=r.rows;loaded=true;$("at").textContent=t("Updated {x}",{x:clock(Date.now())});$("at").className="";
     if(want){const q=people().find(x=>x.p===want);want="";if(q){end();running=null;await open(q.k);return}}
     draw();
     const ids=[...new Set([...convs.filter(c=>sel===c.agent+"|"+c.phone&&old(c,5e3)),...convs.filter(c=>c.status!=="done"&&old(c,3e5))].map(c=>c.id))].slice(0,20);

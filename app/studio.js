@@ -36,33 +36,36 @@ window.studioDraw=()=>{
 const state=a=>{const late=a.gap==null||a.gap>a.every,d=!late?"":a.queued?"w":"b",p=[];
   if(a.next)p.push(t("Next: {x}",{x:when(a.next)}));if(a.wait)p.push(t("{n} waiting for your yes",{n:a.wait}));if(a.holds)p.push(t("{n} ready posts on hold",{n:a.holds}));if(a.failed)p.push(t("{n} failed this week",{n:a.failed}));
   if(!p.length)p.push(late?t("Nothing ready. It needs new ideas."):t("{n} posts in the last 7 days",{n:a.week}));return[d,p.join(" · ")]};
+const side=x=>/[a-z]{3}/i.test(x)?"ltr":"auto";
 const thumb=i=>{const m=i.media.find(m=>m.t==="image")||i.media.find(m=>m.cover);if(m){const g=el("img");g.src=m.cover||m.u;g.alt="";g.loading="lazy";return g}const p=el("div","ph");p.append(svg({video:"M8 5l11 7-11 7z",voice:"M12 3v12M8 7v4M16 7v4M4 9v1M20 9v1",script:"M6 4h12v16H6zM9 9h6M9 13h6",topic:"M12 3a6 6 0 0 1 3 11v3H9v-3a6 6 0 0 1 3-11M10 21h4",price:"M5 5h9l6 7-6 7H5zM9 12h.01"}[i.kind]||"M12 4v9M12 18h.01"));return p};
 const STAT={approved:["Approved","good"],edit:["Change requested","mine"],dropped:["Dropped",""]};
-function card(i){const b=btn("row pic","",()=>{sel=i.ref;item(i.ref);draw()});b.setAttribute("aria-current",sel===i.ref);const d=el("div"),h=el("div","r1"),n=el("b","",i.title);n.dir="auto";h.append(n);const s=STAT[i.status];
+function card(i){const b=btn("row pic","",()=>{sel=i.ref;item(i.ref);draw()});b.setAttribute("aria-current",sel===i.ref);const d=el("div"),h=el("div","r1"),n=el("b","",i.title);n.dir=side(i.title);h.append(n);const s=STAT[i.status];
   d.append(h,el("div","r2",s?i.answer||i.why:i.why),el("span","tag "+(s?s[1]:""),(s?t(s[0])+" · ":t(KIND[i.kind]||i.kind)+" · ")+accName(i.account)));b.append(thumb(i),d);return b}
-function pane(title,sub,body,foot){$("chat").hidden=true;$("empty").hidden=true;$("pane").hidden=false;$("paneT").textContent=title;$("paneS").textContent=sub||"";$("paneB").replaceChildren(...body);$("paneB").scrollTop=0;$("paneF").hidden=!foot;if(foot)$("paneF").replaceChildren(...foot)}
+function pane(title,sub,body,foot){$("chat").hidden=true;$("empty").hidden=true;$("pane").hidden=false;$("paneT").textContent=title;$("paneT").dir=side(title);$("paneS").textContent=sub||"";$("paneB").replaceChildren(...body);$("paneB").scrollTop=0;$("paneF").hidden=!foot;if(foot)$("paneF").replaceChildren(...foot)}
 const block=(h,x,d)=>{const s=el("section");if(h)s.append(el("h3","",h));const p=el("div","txt",x);if(d)p.dir=d;s.append(p);return s};
 
 /* ---------- one thing to approve ---------- */
-function media(list){const o=[],im=list.filter(m=>m.t==="image");
-  for(const m of list){if(m.t==="video"){const v=el("video");v.src=m.u;v.controls=true;v.playsInline=true;v.preload="metadata";if(m.cover)v.poster=m.cover;o.push(v)}
+function media(list,only){const o=[],im=list.filter(m=>m.t==="image");let n=0;
+  for(const m of list){if(m.t==="video"){const v=el("video"),k=n++;v.src=m.u;v.controls=true;v.playsInline=true;v.preload=m.cover?"none":"metadata";if(m.cover)v.poster=m.cover;v.onplay=()=>document.querySelectorAll("#paneB video").forEach(z=>z!==v&&z.pause());
+      if(!only){o.push(v);continue}
+      const w=el("div","take"),l=el("label","opt"),c=el("input"),d=el("span","",m.label||t("Video {n}",{n:k+1}));d.dir="auto";c.type="checkbox";c.checked=true;c.onchange=()=>{c.checked?only.add(k):only.delete(k);only.show?.()};only.add(k);l.style.padding="0";l.style.margin="0";l.append(c,d);w.append(v,l);o.push(w)}
     if(m.t==="link"){const a=el("a","btn");a.href=m.u;a.target="_blank";a.rel="noopener";a.textContent=t(m.label||"Open");a.style.cssText="display:inline-grid;place-items:center;text-decoration:none";o.push(a)}}
   if(im.length){const g=el("div","pics");for(const m of im){const i=el("img");i.src=m.u;i.alt=m.label||"";i.loading="lazy";i.onclick=()=>zoom(m.u);g.append(i)}o.push(g)}return o}
 function item(ref){
   const i=ST.items.find(x=>x.ref===ref);if(!i){shut();return}const body=[],done=i.status!=="waiting",takes=i.media.filter(m=>m.t==="audio");
   if(done){const s=STAT[i.status];body.push(el("p",s?.[1]||"",t(s?.[0]||i.status)+(i.answer?": "+i.answer:"")))}
-  body.push(...media(i.media));if(i.why){const p=el("p","lead",i.why);p.dir="auto";body.push(p)}
+  const only=!done&&i.posts>1?new Set():null;body.push(...media(i.media,only));if(only)body.splice(done?1:0,0,el("p","lead",t("Same reel with different openings. Untick any you don't want.")));if(i.why){const p=el("p","lead",i.why);p.dir="auto";body.push(p)}
   let picked="";const pick=[];for(const [n,m]of takes.entries()){const w=el("div","take"),a=el("audio");a.src=m.u;a.controls=true;a.preload="none";w.append(el("b","",m.label||t("Take {n}",{n:n+1})),a);if(m.text){const x=el("div","",m.text);x.dir="auto";w.append(x)}if(!done){const b=btn("btn",t("Use this one"),()=>{picked=m.label||"take "+(n+1);pick.forEach(z=>z.className="btn");b.className="btn fill"});pick.push(b);w.append(b)}body.push(w)}
   for(const s of i.sections){if(s.fold){const d=el("details"),q=el("summary","",t(s.h||"Details")),x=el("div","",s.x);x.dir="auto";d.append(q,x);body.push(d)}else body.push(block(t(s.h||""),s.x,"auto"))}
   let cap=null;if(i.caption){const s=el("section");s.append(el("h3","",t("Caption")));if(done)s.append(el("div","txt",i.caption));else{cap=el("textarea");cap.dir="auto";cap.value=keep[ref+"c"]??i.caption;cap.style.maxHeight="none";cap.oninput=()=>{keep[ref+"c"]=cap.value;grow(cap)};s.append(cap)}body.push(s)}
   const st=el("p","st"),foot=[];
   if(!done){
     const note=el("textarea");note.dir="auto";note.rows=1;note.placeholder=t("Write a change or a note (optional)");note.value=keep[ref]||"";note.oninput=()=>{keep[ref]=note.value;grow(note)};
-    if(i.posts)st.textContent=t("If you approve, it posts {x}.",{x:when(i.when)||t("at the next free time")});
-    const bs=[],send=async(answer)=>{if(answer==="approve"&&takes.length&&!picked&&!note.value.trim()){st.className="st err";st.textContent=t("Pick a take first.");return}
+    if(i.posts){const sh=()=>{st.className="st";st.textContent=only&&!only.size?t("Tick at least one."):only&&only.size>1?t("If you approve, {n} go out, the first {x}.",{n:only.size,x:when(i.when)}):t("If you approve, it posts {x}.",{x:when(i.when)||t("at the next free time")})};if(only)only.show=sh;sh()}
+    const bs=[],send=async(answer)=>{if(answer==="approve"&&only&&!only.size){only.show();return}if(answer==="approve"&&takes.length&&!picked&&!note.value.trim()){st.className="st err";st.textContent=t("Pick a take first.");return}
       bs.forEach(b=>b.disabled=true);st.className="st";st.textContent=t("Saving…");
-      try{const r=await sapi("answer",{ref,answer,note:[picked,note.value.trim()].filter(Boolean).join(" · "),caption:cap?.value.trim()||""});delete keep[ref];delete keep[ref+"c"];
-        Object.assign(i,{status:{approve:"approved",edit:"edit",drop:"dropped"}[answer],answer:note.value.trim()||picked||(r.when?t("Posts {x}",{x:when(r.when)}):""),answered:new Date().toISOString()});
+      try{const r=await sapi("answer",{ref,answer,note:[picked,note.value.trim()].filter(Boolean).join(" · "),caption:cap?.value.trim()||"",...(only?{only:[...only].sort()}:{})});delete keep[ref];delete keep[ref+"c"];
+        Object.assign(i,{status:{approve:"approved",edit:"edit",drop:"dropped"}[answer],answer:[picked,note.value.trim()].filter(Boolean).join(" · ")||(r.when?t("Posts {x}",{x:when(r.when)}):""),answered:new Date().toISOString()});
         const w=waiting().filter(x=>!fAcc||x.account===fAcc);document.querySelectorAll("#paneB video,#paneB audio").forEach(v=>v.pause());if(w.length){sel=w[0].ref;item(sel)}else{sel=null;$("pane").hidden=true}draw();window.studioLoad()}
       catch(e){st.className="st err";st.textContent=e.message;bs.forEach(b=>b.disabled=false)}};
     const a=btn("btn fill big",i.posts?t("Approve and post"):t("Approve"),()=>send("approve")),c=btn("btn",t("Change"),()=>{if(!note.value.trim()){note.focus();st.className="st err";st.textContent=t("Write what to change first.");return}send("edit")}),d=btn("btn no",t("Drop"),()=>{if(d.dataset.s){send("drop");return}d.dataset.s=1;d.textContent=t("Sure?");setTimeout(()=>{delete d.dataset.s;d.textContent=t("Drop")},3500)});
@@ -93,7 +96,7 @@ const cards=a=>{const d=el("div","nums");for(const [n,l]of a){const x=el("div");
 const slow=async(k,title,f)=>{paneKey=k;pane(t(title),"",[el("p","note",t("Loading…"))]);try{const b=await f();if(paneKey===k&&sel===k)pane(t(title),"",b)}catch(e){if(paneKey===k&&sel===k)pane(t(title),"",[el("p","note err",e.message)])}};
 const PANES={
   quotes:()=>slow("quotes","Supplier quotes",async()=>{const {quotes}=await sapi("quotes"),b=[];
-    for(const c of["Scaffolding","Raw wire","Finished hangers"]){const q=quotes.filter(x=>x.category===c);if(!q.length)continue;q.sort((x,y)=>(y.price?1:0)-(x.price?1:0)||(x.delivered_usd||1e9)-(y.delivered_usd||1e9));const s=el("section"),got=q.filter(x=>x.price&&x.status==="Quoted").length;s.append(el("h3","",t(c)+" · "+(got?t("{n} prices",{n:got}):t("no prices yet"))));
+    for(const c of[...new Set(["Scaffolding","Raw wire","Finished hangers",...quotes.map(q=>q.category)])]){const q=quotes.filter(x=>x.category===c);if(!q.length)continue;q.sort((x,y)=>(y.price?1:0)-(x.price?1:0)||(x.delivered_usd||1e9)-(y.delivered_usd||1e9));const s=el("section"),got=q.filter(x=>x.price&&x.status==="Quoted").length;s.append(el("h3","",t(c)+" · "+(got?t("{n} prices",{n:got}):t("no prices yet"))));
       const best={};for(const x of q)if(x.delivered_usd&&(!best[x.item]||x.delivered_usd<best[x.item].delivered_usd))best[x.item]=x;const more={};for(const x of q)if(x.delivered_usd)more[x.item]=(more[x.item]||0)+1;
       for(const x of q){const d=el("div","quote"+(best[x.item]===x&&more[x.item]>1?" best":""));const h=el("div","r1");h.append(el("b","",x.supplier),el("span","",[x.country&&t(x.country),x.status&&t(x.status)].filter(Boolean).join(" · ")));d.append(h);const l=el("dl");for(const [k,v]of[["Item",x.item],["Price",x.price],["Delivery",x.delivery],["Payment",x.terms],["Valid until",x.valid],["Note",x.note]])if(v)l.append(el("dt","",t(k)),el("dd","",v));if(l.children.length)d.append(l);
         const p=people().find(q=>q.p===x.phone);if(p)d.append(btn("link",t("Open the chat"),()=>open(p.k)));s.append(d)}b.push(s)}

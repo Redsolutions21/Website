@@ -215,7 +215,7 @@ $("demo").onclick=()=>location.href="./?demo";
 const vv=window.visualViewport;vv?.addEventListener("resize",()=>{const kb=innerHeight-vv.height>120,s=document.documentElement.style;s.setProperty("--h",kb?vv.height+"px":"100dvh");s.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)});
 const jump=p=>{if(p==="todo"){go("todo");window.studioLoad?.();return}p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
 addEventListener("load",async()=>{
-  try{CFG=await(await fetch("config.json?v=3")).json()}catch{CFG={}}
+  try{CFG=await(await fetch("config.json?v=5")).json()}catch{CFG={}}
   document.title=CFG.name||"App";document.querySelectorAll(".logo").forEach(i=>{i.src=CFG.logo;i.alt=CFG.name});
   if(CFG.blue){document.documentElement.style.setProperty("--blue",`light-dark(${CFG.blue[0]},${CFG.blue[1]})`)}
   if(DEMO)$("mf").href="manifest-demo.json";$("em").value=mem.get("rs-mail")||"";words();

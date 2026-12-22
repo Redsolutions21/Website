@@ -269,5 +269,10 @@ const AR={
 "The words": "الكلام",
 "The script": "السكربت",
 "The idea": "الفكرة",
-"What I need from you": "شنو أبي منك"
+"What I need from you": "شنو أبي منك",
+"Video {n}": "فيديو {n}",
+"Same reel with different openings. Untick any you don't want.": "نفس الريل ببدايات مختلفة. شيل الصح عن اللي ما تبيه.",
+"Tick at least one.": "اختار واحد على الأقل.",
+"If you approve, {n} go out, the first {x}.": "إذا وافقت، ينزلون {n}، وأولهم {x}.",
+"Tick at least one video first.": "اختار فيديو واحد على الأقل."
 };

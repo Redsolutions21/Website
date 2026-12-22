@@ -13,7 +13,7 @@ const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k
 let lang=mem.get("rs-lang")||(/^ar/i.test(navigator.language)&&DEMO?"ar":"en");
 const t=(s,o)=>{let x=lang==="ar"?AR[s]||s:s;if(o)for(const k in o)x=x.split("{"+k+"}").join(o[k]);return x};
 const cost=p=>t("about {c}",{c:RATE.find(x=>p.startsWith(x[0]))?.[1]||"$0.10"});
-let CFG={},token=mem.get(STORE),ME={owner:true,name:""},TEAM=[],OWN=[],AG={},NAMES={},convs=[],rows=[],loaded=false,view="chats",sel=null,tab="all",agent="",mode="them",armed="",busy=false,msg="",isErr=false,draft={},want="";
+let CFG={},token=mem.get(STORE),ME={owner:true,name:""},TEAM=[],OWN=[],AG={},NAMES={},convs=[],rows=[],LIVE=[],AGAIN=null,loaded=false,view="chats",sel=null,tab="all",agent="",mode="them",armed="",busy=false,msg="",isErr=false,draft={},want="";
 const det={};
 const loc=()=>lang==="ar"?"ar-KW-u-nu-latn":"en-GB";
 const ago=x=>{const m=Math.max(0,(Date.now()-x)/6e4);return m<1?t("now"):m<60?t("{n} min",{n:Math.floor(m)}):m<1440?t("{n} h",{n:Math.floor(m/60)}):t("{n} d",{n:Math.floor(m/1440)})};
@@ -49,15 +49,23 @@ function people(){
     for(const o of own)if(o.t>=last){last=o.t;prev=t("You: ")+o.x}
     const wrote=cs.flatMap(c=>det[c.id]?det[c.id].msgs.filter(m=>m.who==="them").map(m=>m.t):c.n?[c.start*1e3]:[]);
     for(const o of sent){o.lost=!wrote.some(w=>w<=o.t+6e4&&o.t-w<DAY);if(o.t>=last){last=o.t;prev=(o.lost?t("Not delivered")+": ":"")+o.x}}
+    // a chat that is still running has no transcript yet: these rows come from the agent as it happens
+    const upTo=Math.max(0,...cs.flatMap(c=>det[c.id]?.msgs.length?[det[c.id].msgs.at(-1).t]:[]))+2e4;let at=0;
+    const live=LIVE.filter(m=>m.agent===aid&&m.phone===p&&m.t>upTo).sort((a,b)=>a.id-b.id).map(m=>{if(m.who==="them"){at=m.t;return{who:"them",t:m.t,x:m.x||t("New message"),id:"l"+m.id}}return{who:"agent",t:at?at+8e3:m.t,x:m.x,id:"l"+m.id}});
+    for(const m of live){if(m.who==="them"){n++;lastIn=Math.max(lastIn,m.t)}if(m.t>=last){last=m.t;prev=m.x}}
+    const runs=cs.filter(c=>c.status!=="done"&&det[c.id]&&!det[c.id].msgs.length),now=runs.length>0||live.some(m=>Date.now()-m.t<9e5);
+    if(runs.length&&!live.length){const s=Math.max(...runs.map(c=>c.start*1e3));lastIn=Math.max(lastIn,s);n=n||1;if(s>=last){last=s;prev=t("Talking now")}}
     const saved=mine.find(r=>r.kind==="contact")?.text,on=sw?.kind==="takeover";
-    return{k,aid,ag,p,cs,sw,ask,needs,own,told,sent,on,hot:!!ask&&ask.id>lastAct,n,last,lastIn,prev,saved,name:NAMES[p]?.[0]||saved||"+"+p,cat:NAMES[p]?.[1]||"New number"};
-  }).filter(q=>q.ag).sort((a,b)=>(b.hot-a.hot)||(b.on-a.on)||(b.last-a.last));
+    return{k,aid,ag,p,cs,sw,ask,needs,own,told,sent,live,now,on,hot:!!ask&&ask.id>lastAct,n,last,lastIn,prev,saved,name:NAMES[p]?.[0]||saved||"+"+p,cat:NAMES[p]?.[1]||"New number"};
+  }).filter(q=>q.ag).sort((a,b)=>(b.hot-a.hot)||(b.on-a.on)||(b.now-a.now)||(b.last-a.last));
 }
 const boss=()=>Object.keys(AG).find(i=>AG[i].pause)||"",bn=()=>AG[boss()]?.name||"";
 const greet=(q,x)=>{const n=/Prospect|Test/.test(q.cat)?"":(NAMES[q.p]?.[0]||q.saved||"").replace(/\s*\(.*?\)/g,"").trim();return n||q.ag.noName[ARX.test(x)?"ar":"en"]};
-const look=(q,x)=>q.ag.look[ARX.test(x)?"ar":"en"].replace("{n}",()=>greet(q,x)).replace("{t}",()=>x);
+const again=q=>!!AGAIN&&q.ag===AG[boss()]&&(q.cs.length>0||people().some(x=>x.aid===q.aid&&x.p===q.p));
+const form=(q,x)=>{if(again(q)){const l=!ARX.test(x)?"en":AGAIN.eg.includes(q.p)?"ar_EG":"ar";if(AGAIN.langs.includes(l))return AGAIN[l]}return q.ag.look[ARX.test(x)?"ar":"en"]};
+const look=(q,x)=>form(q,x).replace("{n}",()=>greet(q,x)).replace("{t}",()=>x);
 const phone=()=>{const d=dig($("nTo").value).replace(/^00/,"");return d.length===8?"965"+d:d};
-const fresh=()=>{const a=$("nAg").value||boss()||Object.keys(AG)[0];return{k:NEW,p:phone(),aid:a,ag:AG[a],cat:"",saved:$("nName").value.trim(),own:[],told:[],sent:[],needs:[],cs:[],lastIn:0}};
+const fresh=()=>{const a=$("nAg").value||boss()||Object.keys(AG)[0];return{k:NEW,p:phone(),aid:a,ag:AG[a],cat:"",saved:$("nName").value.trim(),own:[],told:[],sent:[],live:[],needs:[],cs:[],lastIn:0}};
 const rules=()=>rows.filter(r=>r.assistant===boss()&&r.kind==="guidance"&&r.about===ALL&&r.status==="open").sort((a,b)=>a.id-b.id);
 const label=(r,q)=>/^HUMAN/i.test(r.text)?t("Wants to talk to a person"):/^PROBLEM/i.test(r.text)?t("Problem"):t("{n} has a question",{n:q.ag.name});
 const TABS=[["all","All",()=>true],["hot","Needs you",q=>q.hot],["mine","You're in",q=>q.on],["yes","Replied",q=>q.n],["no","No reply",q=>!q.n]];
@@ -83,7 +91,7 @@ function draw(){
     if(ME.owner&&boss()&&(!agent||agent===boss())){const n=rules().length,g=btn("row","",()=>open(ALL));g.setAttribute("aria-current",sel===ALL);g.append(el("b","",t("Rules for {n}",{n:bn()})),el("div","r2",n?t("{n} rules from you, for every chat",{n}):t("Tell her something for every chat")));out.push(g)}
     for(const q of list){const b=btn("row"+(q.hot?" hot":""),"",()=>open(q.k));b.setAttribute("aria-current",sel===q.k);
       const a=el("div","r1"),nm=el("b","",q.name),pv=el("div","r2",q.hot?q.ask.text.replace(NEED,""):q.prev||t(q.cat));nm.dir=pv.dir="auto";a.append(nm,el("span","",stamp(q.last)));
-      b.append(a,pv,el("span","tag"+(q.hot?" hot":q.on?" mine":""),q.hot?label(q.ask,q):q.on?t("A person is in this chat"):(agent||ags.length<2?"":q.ag.name+" · ")+t(q.cat)+(q.n?"":" · "+t("no reply yet"))));out.push(b)}
+      b.append(a,pv,el("span","tag"+(q.hot?" hot":q.on||q.now?" mine":""),q.hot?label(q.ask,q):q.on?t("A person is in this chat"):q.now?t("Talking now"):(agent||ags.length<2?"":q.ag.name+" · ")+t(q.cat)+(q.n?"":" · "+t("no reply yet"))));out.push(b)}
     if(!list.length)out.push(el("p","note",t("Nobody here right now.")));
     same($("list"),out);$("list").scrollTop=y}
   else if(C){$("sum").textContent=t("Loading the chats…");$("list").replaceChildren()}
@@ -138,14 +146,15 @@ function drawChat(q){
   if(N){$("name").textContent=t("New chat");$("sub").textContent=t("Message someone first");if(sig!=="new"){sig="new";$("msgs").replaceChildren()}preview(pre);return}
   $("name").textContent=q.name;$("sub").textContent=nm+" · +"+q.p;
   const k=$("take");k.textContent=q.on?t("Hand back"):t("Take over");k.className="btn"+(q.on?"":" fill");k.disabled=busy;
-  const all=[...q.own,...q.told,...q.sent],miss=q.cs.filter(c=>!det[c.id]).length;for(const c of q.cs)all.push(...(det[c.id]?.msgs||[]));all.sort((a,b)=>a.t-b.t);
-  const s=lang+q.k+"|"+miss+all.map(m=>m.t+m.who+(m.x||"").length+(m.id||"")+(m.f?"f":"")+(m.lost?"x":"")).join();
+  const all=[...q.own,...q.told,...q.sent,...q.live],miss=q.cs.filter(c=>!det[c.id]).length;for(const c of q.cs)all.push(...(det[c.id]?.msgs||[]));all.sort((a,b)=>a.t-b.t);
+  const s=lang+q.k+"|"+miss+(q.now?q.live.length?"L":"W":"")+all.map(m=>m.t+m.who+(m.x||"").length+(m.id||"")+(m.f?"f":"")+(m.lost?"x":"")).join();
   if(s!==sig){const box=$("msgs"),was=sig.startsWith(lang+q.k+"|"),low=()=>box.scrollHeight-box.scrollTop-box.clientHeight,gap=low(),end=!was||gap<90;sig=s;let d="";const out=[],use=new Map(),n={};
     if(miss)out.push(kept(use,"miss",()=>el("p","day",t("Loading earlier messages…"))));
     for(const m of all){const k=dayOf(m.t);if(k!==d){d=k;out.push(kept(use,"d"+k,()=>el("p","day",k)))}
       let id=[m.t,m.who,m.c||"",m.id||"",(m.x||"").length,m.lost?1:0].join();n[id]=(n[id]||0)+1;id+="#"+n[id];
       const e=kept(use,id,()=>m.who==="tell"?tellBox({id:m.id,text:m.x,t:m.t}):bubble(m,q,nm));
       if(m.f)e.querySelectorAll("img,a.file").forEach((x,i)=>{const f=m.f[i];if(f&&(x.tagName==="A"||(x.complete&&!x.naturalWidth))&&(x.href||x.src)!==f.u)x[x.tagName==="A"?"href":"src"]=f.u});out.push(e)}
+    if(q.now&&!q.on)out.push(kept(use,"now"+!!q.live.length,()=>el("p","day",q.live.length?t("Talking now. {n}'s newest reply shows with their next message.",{n:nm}):t("Talking now. The messages show about 15 minutes after the chat goes quiet."))));
     if(!was)box.replaceChildren();held=use;sync(box,out);box.scrollTop=end?box.scrollHeight:box.scrollHeight-box.clientHeight-gap}
   preview(pre);
 }
@@ -169,7 +178,7 @@ let running=null;
 async function load(must){
   if(running){await running;if(!must)return}
   let end;running=new Promise(r=>end=r);
-  try{const r=await api("list");ME=r.me||{owner:true,name:""};TEAM=r.team||[];OWN=r.own||[];AG=Object.fromEntries(r.agents.map(a=>[a.id,a]));NAMES=r.names||{};convs=r.convs.filter(c=>AG[c.agent]);rows=r.rows;loaded=true;$("at").textContent=t("Updated {x}",{x:clock(Date.now())});$("at").className="";
+  try{const r=await api("list");ME=r.me||{owner:true,name:""};TEAM=r.team||[];OWN=r.own||[];AG=Object.fromEntries(r.agents.map(a=>[a.id,a]));NAMES=r.names||{};convs=r.convs.filter(c=>AG[c.agent]);rows=r.rows;LIVE=r.live||[];AGAIN=r.again||null;loaded=true;$("at").textContent=t("Updated {x}",{x:clock(Date.now())});$("at").className="";
     if(want){const q=people().find(x=>x.p===want);want="";if(q){end();running=null;await open(q.k);return}}
     draw();
     const ids=[...new Set([...convs.filter(c=>sel===c.agent+"|"+c.phone&&old(c,5e3)),...convs.filter(c=>c.status!=="done"&&old(c,3e5))].map(c=>c.id))].slice(0,20);
@@ -196,7 +205,7 @@ $("form").onsubmit=e=>{e.preventDefault();const k=sel,text=$("text").value.trim(
   if(pay){if(one.length<8)throw new Error(t("Write a little more, at least 8 characters."));if(one.length>700)throw new Error(t("Too long for a paid message. Keep it under 700 characters."));
     if(armed!==q.k+one){armed=q.k+one;msg=t("Costs {c}. Tap again to send it.",{c:cost(q.p)});return}armed=""}
   msg=t("Sending…");draw();
-  try{await api("send",{agent:q.aid,to:q.p,text:pay?one:text,paid:pay,takenOver:q.on,name:pay?greet(q,one):"",saveName:k===NEW?q.saved:""})}
+  try{await api("send",{agent:q.aid,to:q.p,text:pay?one:text,paid:pay,takenOver:q.on,name:pay?greet(q,one):"",saveName:k===NEW?q.saved:"",again:pay&&again(q)})}
   catch(x){throw x.unsure?new Error(t("Not sure it went out. Check the chat before sending it again.")):x}
   done();await settle(q);if(k===NEW){$("nTo").value=$("nName").value=""}
   msg=pay?t("Sent, {c}. Their answer shows up here.",{c:cost(q.p)}):t("Sent.");
@@ -217,8 +226,8 @@ function drawAsk(){
   const a=$("ask"),x=$("askt"),b=$("askb");b.hidden=false;x.className="";
   if(DEMO){a.hidden=view!=="chats";x.textContent=t("Demo with made-up chats. Nothing here is sent.");b.hidden=true;return}
   if(IOS&&!HOME){a.hidden=false;x.textContent=t("For notifications, tap Share in Safari, then Add to Home Screen, and open it from the icon.");b.hidden=true;return}
-  a.hidden=!loaded||!ME.owner||!canPush()||!!level;x.textContent=t("Get a notification when a chat needs you.");b.textContent=t("Turn on notifications")}
-$("askb").onclick=async()=>{const b=$("askb");b.disabled=true;try{await setPush("need");draw()}catch(e){$("askt").textContent=e.message;$("askt").className="err"}b.disabled=false};
+  a.hidden=!loaded||!ME.owner||!canPush()||!!level;x.textContent=t("Get a notification when someone writes.");b.textContent=t("Turn on notifications")}
+$("askb").onclick=async()=>{const b=$("askb");b.disabled=true;try{await setPush("all");mem.set("rs-push-all","1");draw()}catch(e){$("askt").textContent=e.message;$("askt").className="err"}b.disabled=false};
 
 /* ---------- sign in ---------- */
 function words(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-l]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.l)));document.querySelectorAll(".lang").forEach(e=>e.textContent=lang==="ar"?"English":"العربية");$("nTo").placeholder=t("8 digits, or with country code");$("nName").placeholder=t("Used in the greeting")}
@@ -236,13 +245,14 @@ $("demo").onclick=()=>location.href="./?demo";
 const vv=window.visualViewport;vv?.addEventListener("resize",()=>{const kb=innerHeight-vv.height>120,s=document.documentElement.style;s.setProperty("--h",kb?vv.height+"px":"100dvh");s.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)});
 const jump=p=>{if(p==="todo"){go("todo");window.studioLoad?.();return}p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
 addEventListener("load",async()=>{
-  try{CFG=await(await fetch("config.json?v=6")).json()}catch{CFG={}}
+  try{CFG=await(await fetch("config.json?v=7")).json()}catch{CFG={}}
   document.title=CFG.name||"App";document.querySelectorAll(".logo").forEach(i=>{i.src=CFG.logo;i.alt=CFG.name});
   if(CFG.blue){document.documentElement.style.setProperty("--blue",`light-dark(${CFG.blue[0]},${CFG.blue[1]})`)}
   if(DEMO)$("mf").href="manifest-demo.json";$("em").value=mem.get("rs-mail")||"";words();
   if(!DEMO&&"serviceWorker"in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(!token)return;if(e.data?.open)jump(e.data.open);else if(!document.hidden){load();window.studioLoad?.()}})}
   const h=location.hash.match(/^#c=(\w+)/)?.[1]||"";if(h==="todo")view="todo";else want=dig(h);if(location.hash)history.replaceState(null,"",location.pathname+location.search);
   show();if(!(DEMO||token))return;draw();await load();window.studioLoad?.();
+  if(canPush()&&ME.owner&&level==="need"&&!mem.get("rs-push-all")&&Notification.permission==="granted")try{await setPush("all");mem.set("rs-push-all","1")}catch{}
   if(canPush()&&level&&level!=="off"&&Notification.permission==="granted")try{if(!await(await navigator.serviceWorker.ready).pushManager.getSubscription()){level="";mem.set("rs-push",null);draw()}}catch{}
 });
 let n=0;setInterval(()=>{if(document.hidden||busy||!(DEMO||token))return;n++;if((view==="chats"&&sel)||n%3===0){if(!isErr)msg=armed?msg:"";load()}},6e4);

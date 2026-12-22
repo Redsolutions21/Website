@@ -278,5 +278,10 @@ const AR={
 "Yesterday": "أمس",
 "Not delivered": "ما وصلت",
 "Not delivered. Their 24 hours had passed.": "ما وصلت. عدّت الـ 24 ساعة حقتهم.",
-"Ready. Tap again to play": "جاهز. اضغط مرة ثانية"
+"Ready. Tap again to play": "جاهز. اضغط مرة ثانية",
+"New message": "مسج يديد",
+"Talking now": "يسولفون الحين",
+"Talking now. {n}'s newest reply shows with their next message.": "يسولفون الحين. آخر رد من {n} يطلع مع المسج الياي.",
+"Talking now. The messages show about 15 minutes after the chat goes quiet.": "يسولفون الحين. المسجات تطلع بعد ربع ساعة من ما يهدى الشات.",
+"Get a notification when someone writes.": "يوصلك تنبيه لما أحد يطرّش."
 };

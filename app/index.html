@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src https://solutionsbyred.app.n8n.cloud;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<title>Red Solutions</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Red Solutions">
+<meta name="theme-color" content="#F4F2EC" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#10131A" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" id="mf" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans+Arabic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#10131A);--card:light-dark(#fff,#1A1F29);--ink:light-dark(#17233F,#EEF1F7);--mute:light-dark(#53607A,#A3AEC3);--line:light-dark(#DDD9CE,#2C3442);--blue:light-dark(#1F5BD6,#7DA2EE);--onblue:light-dark(#fff,#0C1526);--bub:light-dark(#DCE6FB,#23375F);--red:light-dark(#AF3736,#FF938F);--redbg:light-dark(#F9E3E0,#3B1C1C)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Lato,"Noto Sans Arabic",system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+h1,h2{margin:0;line-height:1.15;font-weight:900}button,textarea,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{min-height:46px;padding:0 18px;border:1.5px solid var(--blue);color:var(--blue);background:transparent;border-radius:12px;font-weight:700}
+.btn.fill{background:var(--blue);color:var(--onblue)}.btn:disabled{opacity:.45;cursor:default}
+.field{width:100%;min-height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:17px}
+.logo{height:30px;width:auto;display:block}@media(prefers-color-scheme:dark){.logo{background:#F4F2EC;padding:5px 8px;border-radius:8px;height:38px}}
+.err{color:var(--red)}
+#in,#app{position:fixed;inset:0 0 auto 0;height:var(--h,100dvh);padding-top:env(safe-area-inset-top)}
+/* sign in */
+#in{overflow-y:auto}#in>div{max-width:400px;margin:0 auto;padding:9vh 24px 32px;display:grid;gap:14px}#in .logo{height:44px;margin-bottom:14px}#in h1{font-size:30px}#in p{margin:0}
+#code{font-size:26px;letter-spacing:.18em;text-align:center}.link{background:none;border:0;min-height:44px;color:var(--blue);font-weight:700;padding:0;text-align:start}
+.steps{background:var(--card);border-radius:14px;padding:14px 16px}.steps b{display:block;margin-bottom:4px}
+/* app */
+#app{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr)}
+#left{display:flex;flex-direction:column;overflow:hidden;border-inline-end:1px solid var(--line)}
+#top{padding:12px 16px 4px;flex:none}#bar{display:flex;align-items:center;gap:8px}#bar .logo{margin-inline-end:auto}
+.ic{width:46px;height:46px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center;color:var(--blue);flex:none}.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sum{margin:10px 0 0;font-size:20px;font-weight:900;line-height:1.25}#at{margin:3px 0 0;font-size:13px;color:var(--mute)}
+.scroll{display:flex;gap:7px;overflow-x:auto;padding:9px 16px;flex:none;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.scroll button{flex:none;min-height:42px;padding:0 14px;border:1.5px solid var(--line);border-radius:21px;background:transparent;font-size:15px;font-weight:700}.scroll [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+#agents{padding-bottom:0}
+#ask{margin:4px 16px 8px;padding:13px 15px;border-radius:14px;background:var(--bub);flex:none}#ask p{margin:0}#ask p+button:not([hidden]){margin-top:10px}
+#list{flex:1;overflow-y:auto;padding:0 10px calc(16px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.row{display:block;width:100%;text-align:start;border:0;background:var(--card);border-radius:14px;padding:13px 15px;margin-bottom:7px}
+.row[aria-current=true]{box-shadow:inset 0 0 0 2px var(--blue)}.row.hot{background:var(--redbg)}
+.r1{display:flex;justify-content:space-between;gap:10px}.r1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r1 span{flex:none;font-size:13px;color:var(--mute)}
+.r2{font-size:15px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;font-weight:700;margin-top:3px;color:var(--mute)}.tag.hot{color:var(--red)}.tag.mine{color:var(--blue)}
+.note{padding:18px 8px;color:var(--mute)}
+#right{display:flex;flex-direction:column;overflow:hidden}#empty{margin:auto;padding:24px;color:var(--mute);text-align:center;max-width:34ch}
+#chat,#set{display:flex;flex-direction:column;height:100%}
+.head{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none}.head div{flex:1}.head h2{font-size:19px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sub{font-size:13px;color:var(--mute)}
+.head .back{display:none}.head .btn{min-height:42px;padding:0 13px;font-size:15px}
+#newf{padding:14px 16px;display:grid;gap:6px;width:100%;max-width:520px}#newf label{font-weight:700;font-size:14px;margin-top:6px}
+#msgs{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch}
+.m{max-width:min(82%,60ch);padding:9px 13px;border-radius:16px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.m.us{align-self:flex-end;background:var(--bub)}.m.me{align-self:flex-end;background:var(--blue);color:var(--onblue)}.m small{display:block;font-size:12px;opacity:.8;white-space:normal}
+.q{display:block;font-size:13px;opacity:.8;border-inline-start:3px solid currentColor;padding-inline-start:8px;margin-bottom:4px}
+.day{align-self:center;font-size:13px;color:var(--mute);margin:0;padding:6px 0;text-align:center}
+.tell{align-self:center;max-width:92%;border:1.5px dashed var(--line);border-radius:14px;padding:9px 13px;font-size:15px;overflow-wrap:anywhere;unicode-bidi:plaintext;white-space:pre-line}.tell small{display:block;color:var(--mute);font-size:13px}.tell button{display:block;min-height:44px;border:0;background:none;color:var(--blue);font-weight:700;padding:0}
+#foot{border-top:1px solid var(--line);padding:9px 12px calc(9px + var(--sb,env(safe-area-inset-bottom)));flex:none}
+#need{margin:0 0 8px;padding:9px 13px;border-radius:12px;background:var(--redbg);overflow-wrap:anywhere;unicode-bidi:plaintext;max-height:24vh;overflow-y:auto}#need b{display:block;color:var(--red);font-size:14px}
+#modes{display:flex;gap:7px;margin-bottom:7px}#modes button{flex:1;min-height:42px;padding:0 10px;border:1.5px solid var(--line);background:transparent;border-radius:12px;font-size:14px;font-weight:700}#modes [aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--bub)}
+#state{margin:0 0 7px;font-size:14px;color:var(--mute)}#state.err{color:var(--red)}
+#form{display:flex;gap:8px;align-items:flex-end}#text{flex:1;resize:none;min-height:48px;max-height:150px;padding:11px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);font-size:17px;unicode-bidi:plaintext;line-height:1.4}#form .btn{min-height:48px;border-radius:16px}
+#setb{overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start;max-width:560px}
+.opt{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px 15px;min-height:56px;cursor:pointer}.opt input{width:22px;height:22px;accent-color:var(--blue);flex:none;margin:0}.opt small{display:block;color:var(--mute);font-size:14px}
+#setb h3{margin:6px 0 0;font-size:16px}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#left{border:0}#right{display:none}#app.open #left{display:none}#app.open #right{display:flex}.head .back{display:grid}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="in" hidden><div>
+  <img class="logo" src="logo.png" alt="Red Solutions">
+  <h1 id="inT">Your team's chats, on your phone</h1>
+  <div class="steps" id="inst" hidden><b>First, add it to your Home Screen</b>In Safari tap Share, then Add to Home Screen. Open it from the new icon and sign in there. Notifications only work from the icon.</div>
+  <p id="inP">We email a sign-in code to the owner's address.</p>
+  <form id="cf" hidden style="display:grid;gap:12px"><label for="code">8-digit code from the email</label><input class="field" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9"><button class="btn fill" id="go" type="submit">Sign in</button></form>
+  <button class="btn fill" id="ask1" type="button">Email me a code</button>
+  <p id="inE" role="status"></p>
+  <button class="link" id="demo" type="button">See the demo</button>
+</div></main>
+<div id="app" hidden>
+<section id="left" aria-label="Chats">
+  <header id="top"><div id="bar"><img class="logo" src="logo.png" alt="Red Solutions">
+    <button class="ic" id="newb" type="button" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="refresh" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+    <button class="ic" id="setbtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg></button></div>
+    <p id="sum" role="status">Loading the chats…</p><p id="at"></p></header>
+  <nav class="scroll" id="agents" aria-label="Agent"></nav><nav class="scroll" id="tabs" aria-label="Filter"></nav>
+  <div id="ask" hidden><p id="askt"></p><button class="btn fill" id="askb" type="button"></button></div>
+  <div id="list"></div>
+</section>
+<section id="right" aria-label="Conversation">
+  <p id="empty">Pick a chat to read it.</p>
+  <div id="set" hidden><header class="head"><button class="ic back" type="button" aria-label="Back to chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2>Settings</h2></div></header><div id="setb"></div></div>
+  <div id="chat" hidden>
+    <header class="head"><button class="ic back" type="button" aria-label="Back to chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2 id="name" dir="auto"></h2><span id="sub"></span></div><button class="btn fill" id="take" type="button">Take over</button></header>
+    <div id="newf" hidden><label for="nAg">From</label><select class="field" id="nAg"></select><label for="nTo">WhatsApp number</label><input class="field" id="nTo" type="tel" autocomplete="off" placeholder="8 digits, or with country code"><label for="nName">Their name</label><input class="field" id="nName" autocomplete="off" dir="auto" placeholder="Used in the greeting"></div>
+    <div id="msgs" aria-live="polite"></div>
+    <footer id="foot"><p id="need" hidden></p><div id="modes"><button type="button" id="mThem">Send to them</button><button type="button" id="mReem"></button></div><p id="state" role="status"></p><form id="form"><textarea id="text" rows="1" dir="auto" aria-label="Your reply"></textarea><button class="btn fill" id="send" type="submit">Send</button></form></footer>
+  </div>
+</section>
+</div>
+<script>
+{
+const API="https://solutionsbyred.app.n8n.cloud/webhook/red-app-api";
+const DEMO=/[?&]demo\b/.test(location.search),STORE="rs-app-token";
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),HOME=navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
+if(DEMO)document.getElementById("mf").href="manifest-demo.json";
+const AR=/[\u0600-\u06FF]/,DAY=864e5,ALL="everyone",NEW="new",SET="settings",SENT="Already sent to them: ",NEED=/^(HUMAN REQUESTED|QUESTION|PROBLEM)\s*:\s*/i;
+// Meta's marketing rate per first message by country, from 1 Oct 2026 (USD, rounded).
+const RATE=[["965","$0.08"],["971","$0.06"],["966","$0.06"],["86","$0.08"],["967","$0.04"],["968","$0.04"],["20","$0.06"]],cost=p=>"about "+(RATE.find(x=>p.startsWith(x[0]))?.[1]||"$0.10 or less");
+const $=i=>document.getElementById(i),dig=s=>String(s??"").replace(/\D/g,""),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+let token=mem.get(STORE),AG={},NAMES={},convs=[],rows=[],loaded=false,sel=null,tab="all",agent="",mode="them",armed="",busy=false,msg="",isErr=false,draft={},want="";
+const det={};
+const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<1?"now":m<60?Math.floor(m)+" min":m<1440?Math.floor(m/60)+" h":Math.floor(m/1440)+" d"};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+
+async function api(action,o={}){
+  if(DEMO)return demo(action,o);
+  let r;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),45e3);r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,token,...o}),signal:c.signal});clearTimeout(t);r=await r.json()}
+  catch(e){const x=new Error(navigator.onLine===false?"No internet connection.":"The server didn't answer. Try again.");x.unsure=true;throw x}
+  if(r?.signedOut){token=null;mem.set(STORE,null);show();throw new Error("Sign in again.")}
+  if(!r?.ok)throw new Error(r?.error||"That didn't work. Try again.");return r}
+
+/* ---------- people and list ---------- */
+function people(){
+  const by={};for(const c of convs)(by[c.agent+"|"+c.phone]??=[]).push(c);
+  return Object.entries(by).map(([k,cs])=>{const [aid,p]=k.split("|"),ag=AG[aid];cs.sort((a,b)=>a.start-b.start);
+    const mine=rows.filter(r=>r.assistant===aid&&/^\+?\d+$/.test(String(r.about).trim())&&dig(r.about)===p);
+    const sw=mine.filter(r=>r.kind==="takeover"||r.kind==="handback").sort((a,b)=>b.id-a.id)[0];
+    const lastAct=Math.max(0,...mine.filter(r=>["takeover","handback","human_msg","guidance"].includes(r.kind)).map(r=>r.id));
+    const needs=mine.filter(r=>NEED.test(r.text||"")&&r.status==="open").sort((a,b)=>b.id-a.id),ask=needs[0];
+    const own=mine.filter(r=>r.kind==="human_msg"||(r.kind==="guidance"&&r.text.startsWith(SENT))).map(r=>({who:"me",t:Date.parse(r.createdAt),x:r.text.replace(SENT,"")}));
+    const told=mine.filter(r=>r.kind==="guidance"&&!r.text.startsWith(SENT)&&r.status==="open").map(r=>({who:"tell",t:Date.parse(r.createdAt),x:r.text,id:r.id}));
+    let lastIn=0,last=0,n=0,prev="";
+    for(const c of cs){const s=c.start*1e3,d=det[c.id];
+      if(d)for(const m of d.msgs){if(m.who==="them"){n++;lastIn=Math.max(lastIn,m.t)}if(m.t>=last){last=m.t;prev=m.x}}
+      else{n+=c.n;if(c.n)lastIn=Math.max(lastIn,s);if(s>=last){last=s;if(c.title)prev=c.title}}}
+    for(const o of own)if(o.t>=last){last=o.t;prev="You: "+o.x}
+    const saved=mine.find(r=>r.kind==="contact")?.text,on=sw?.kind==="takeover";
+    return{k,aid,ag,p,cs,sw,ask,needs,own,told,on,hot:!!ask&&ask.id>lastAct,n,last,lastIn,prev,saved,name:NAMES[p]?.[0]||saved||"+"+p,cat:NAMES[p]?.[1]||"New number"};
+  }).sort((a,b)=>(b.hot-a.hot)||(b.on-a.on)||(b.last-a.last));
+}
+const boss=()=>Object.keys(AG).find(i=>AG[i].pause)||"",bn=()=>AG[boss()]?.name||"";
+const greet=(q,t)=>{const n=/Prospect|Test/.test(q.cat)?"":(NAMES[q.p]?.[0]||q.saved||"").replace(/\s*\(.*?\)/g,"").trim();return n||q.ag.noName[AR.test(t)?"ar":"en"]};
+const look=(q,t)=>q.ag.look[AR.test(t)?"ar":"en"].replace("{n}",()=>greet(q,t)).replace("{t}",()=>t);
+const phone=()=>{const d=dig($("nTo").value).replace(/^00/,"");return d.length===8?"965"+d:d};
+const fresh=()=>{const a=$("nAg").value||boss();return{k:NEW,p:phone(),aid:a,ag:AG[a],cat:"",saved:$("nName").value.trim(),own:[],told:[],needs:[],cs:[],lastIn:0}};
+const rules=()=>rows.filter(r=>r.assistant===boss()&&r.kind==="guidance"&&r.about===ALL&&r.status==="open").sort((a,b)=>a.id-b.id);
+const label=(r,q)=>/^HUMAN/i.test(r.text)?"Wants to talk to a person":/^PROBLEM/i.test(r.text)?"Problem":q.ag.name+" has a question";
+const TABS=[["all","All",()=>true],["hot","Needs you",q=>q.hot],["mine","You're in",q=>q.on],["yes","Replied",q=>q.n],["no","No reply",q=>!q.n]];
+const pill=(l,on,f)=>{const b=btn("",l,f);b.setAttribute("aria-pressed",on);return b};
+function draw(){
+  const every=people(),ps=agent?every.filter(q=>q.aid===agent):every,hot=ps.filter(q=>q.hot).length;
+  if(loaded){$("sum").textContent=hot?hot+(hot>1?" chats need you":" chat needs you"):"Nothing needs you right now";
+    const all=every.filter(q=>q.hot).length;try{(all?navigator.setAppBadge?.(all):navigator.clearAppBadge?.())?.catch?.(()=>{})}catch{}
+    $("agents").replaceChildren(...[["","All"],...Object.entries(AG).map(([i,a])=>[i,a.name])].map(([i,l])=>pill(l+" "+every.filter(q=>!i||q.aid===i).length,agent===i,()=>{agent=i;draw()})));
+    $("tabs").replaceChildren(...TABS.map(([k,l,f])=>pill(l+" "+ps.filter(f).length,tab===k,()=>{tab=k;draw()})));
+    const show=ps.filter(TABS.find(t=>t[0]===tab)[2]),y=$("list").scrollTop,out=[];
+    if(boss()&&(!agent||agent===boss())){const n=rules().length,g=btn("row","",()=>open(ALL));g.setAttribute("aria-current",sel===ALL);g.append(el("b","","Rules for "+bn()),el("div","r2",n?n+" rule"+(n>1?"s":"")+" from you, for every chat":"Tell her something for every chat"));out.push(g)}
+    for(const q of show){const b=btn("row"+(q.hot?" hot":""),"",()=>open(q.k));b.setAttribute("aria-current",sel===q.k);
+      const a=el("div","r1"),nm=el("b","",q.name),pv=el("div","r2",q.hot?q.ask.text.replace(NEED,""):q.prev||q.cat);nm.dir=pv.dir="auto";a.append(nm,el("span","",ago(q.last)));
+      b.append(a,pv,el("span","tag"+(q.hot?" hot":q.on?" mine":""),q.hot?label(q.ask,q):q.on?"You're in this chat":(agent?"":q.ag.name+" · ")+q.cat+(q.n?"":" · no reply yet")));out.push(b)}
+    if(!show.length)out.push(el("p","note","Nobody here right now."));
+    $("list").replaceChildren(...out);$("list").scrollTop=y}
+  drawAsk();
+  $("app").classList.toggle("open",!!sel);$("set").hidden=sel!==SET;
+  drawChat(sel===SET?null:sel===ALL?{p:ALL,k:ALL,rules:rules()}:sel===NEW?fresh():every.find(q=>q.k===sel));
+}
+/* ---------- one chat ---------- */
+let sig="";
+const tellBox=r=>{const d=el("div","tell",r.text);d.dir="auto";d.prepend(el("small","","You told "+bn()));d.append(btn("","Remove",()=>act(async()=>{msg="Removing…";draw();await api("close",{ids:[r.id]});await load(true);msg="Removed."})));return d};
+function drawChat(q){
+  $("chat").hidden=!q;$("empty").hidden=!!q||sel===SET;if(!q){sig="";return}
+  const R=q.p===ALL,N=q.k===NEW,full=R||q.ag.pause,tell=R||(mode==="reem"&&!q.on&&full),nm=R?bn():q.ag.name;
+  $("take").hidden=R||N||!full;$("modes").hidden=R||N||q.on||!full;$("newf").hidden=!N;$("mReem").textContent="Tell "+bn()+" privately";
+  $("mThem").setAttribute("aria-pressed",!tell);$("mReem").setAttribute("aria-pressed",tell);$("send").textContent=tell?"Save":"Send";
+  $("text").placeholder=R?"A rule for every chat":tell?"What should she say?":"Your reply";
+  $("need").hidden=R||!q.hot;if(!R&&q.hot)$("need").replaceChildren(el("b","",label(q.ask,q)),q.ask.text.replace(NEED,""));
+  $("send").disabled=busy;const st=$("state");st.className=isErr?"err":"";
+  if(R){$("name").textContent="Rules for "+nm;$("sub").textContent="She follows these in every chat";const s="R"+q.rules.map(x=>x.id);if(s!==sig){sig=s;$("msgs").replaceChildren(...(q.rules.length?q.rules.map(tellBox):[el("p","day","No extra rules yet. Write one below.")]))}st.textContent=msg||"She reads these before each reply.";return}
+  const left=q.lastIn+DAY-Date.now(),free=q.lastIn&&left>0,pay=!free&&!tell,txt=$("text").value.trim().replace(/\s+/g," ");
+  if(pay)$("send").textContent=armed===q.k+txt?"Tap to pay":"Send, paid";
+  st.textContent=msg||(tell?"Only "+nm+" sees this. She uses it the next time they write.":pay?(N?"":q.lastIn?"More than 24 hours since they wrote. ":"They haven't replied yet. ")+"This goes as a paid WhatsApp message, "+cost(q.p||"965")+".":(q.on?nm+" is quiet here. ":full?"Goes out as "+nm+", and she keeps answering. ":"Goes out as "+nm+". He keeps answering. ")+"Free for "+(left>36e5?Math.floor(left/36e5)+" more h.":Math.max(1,Math.ceil(left/6e4))+" more min."));
+  const pre=pay&&txt?look(q,txt):"";
+  if(N){$("name").textContent="New chat";$("sub").textContent="Message someone first";if(sig!=="new"){sig="new";$("msgs").replaceChildren()}preview(pre);return}
+  $("name").textContent=q.name;$("sub").textContent=nm+"'s chat · +"+q.p;
+  const t=$("take");t.textContent=q.on?"Hand back":"Take over";t.className="btn"+(q.on?"":" fill");t.disabled=busy;
+  const all=[...q.own,...q.told],miss=q.cs.filter(c=>!det[c.id]).length;for(const c of q.cs)all.push(...(det[c.id]?.msgs||[]));all.sort((a,b)=>a.t-b.t);
+  const s=q.k+miss+all.map(m=>m.t+m.who+m.x.length+(m.id||"")).join();
+  if(s!==sig){const box=$("msgs"),end=sig.slice(0,q.k.length)!==q.k||box.scrollHeight-box.scrollTop-box.clientHeight<90;sig=s;let d="";const out=[];
+    if(miss)out.push(el("p","day","Loading earlier messages…"));
+    for(const m of all){const k=new Date(m.t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"});if(k!==d)out.push(el("p","day",d=k));
+      if(m.who==="tell"){out.push(tellBox({id:m.id,text:m.x}));continue}
+      const e=el("div","m "+(m.who==="them"?"":m.who==="me"?"me":"us"));e.dir="auto";const qt=m.x.match(/^\[In reply to (?:user|agent) message: "([\s\S]*?)"\]\s*/);if(qt)e.append(el("span","q",qt[1].slice(0,90)));
+      e.append(m.x.slice(qt?qt[0].length:0).replace(/^User reacted with /,"Reacted "),el("small","",(m.who==="them"?"":m.who==="me"?"You · ":nm+" · ")+clock(m.t)));out.push(e)}
+    box.replaceChildren(...out);if(end)box.scrollTop=box.scrollHeight}
+  preview(pre);
+}
+function preview(x){const o=$("pv");if(o&&o.dataset.x===x)return;o?.remove();if(!x)return;const e=el("div","tell",x);e.id="pv";e.dir="auto";e.dataset.x=x;e.prepend(el("small","","They will see"));e.style.alignSelf="flex-end";const b=$("msgs");b.append(e);b.scrollTop=b.scrollHeight}
+const grow=()=>{const t=$("text");t.style.height="auto";t.style.height=t.scrollHeight+3+"px"};
+async function open(k){if(sel)draft[sel]=$("text").value;sel=k;mode="them";msg="";isErr=false;armed="";$("text").value=draft[k]||"";draw();grow();
+  if(k===SET)drawSet();else if(k!==ALL&&k!==NEW)await details(k)}
+const shut=()=>{if(sel)draft[sel]=$("text").value;$("text").blur();sel=null;draw()};
+document.querySelectorAll(".back").forEach(b=>b.onclick=shut);
+$("mThem").onclick=()=>{mode="them";msg="";draw()};$("mReem").onclick=()=>{mode="reem";msg="";draw()};
+let tick;$("text").oninput=()=>{grow();if(sel)draft[sel]=$("text").value;armed="";msg="";isErr=false;clearTimeout(tick);tick=setTimeout(draw,200)};
+for(const i of["nTo","nName","nAg"])$(i).oninput=()=>{armed="";msg="";isErr=false;draw()};
+$("newb").onclick=()=>{if(!loaded)return;$("nAg").replaceChildren(...Object.entries(AG).map(([i,a])=>{const o=el("option","",a.name);o.value=i;return o}));if(agent)$("nAg").value=agent;open(NEW)};
+$("setbtn").onclick=()=>open(SET);$("refresh").onclick=()=>{msg="";load()};
+
+/* ---------- loading ---------- */
+async function read(ids){for(let i=0;i<ids.length;i+=20){const r=await api("chats",{ids:ids.slice(i,i+20)});for(const c of r.chats)det[c.id]={at:Date.now(),status:c.status,msgs:c.msgs}}}
+const old=(c,ms)=>{const d=det[c.id];return!d||((c.status!=="done"||d.status!=="done")&&Date.now()-d.at>ms)};
+async function details(k,ms=5e3){const q=people().find(x=>x.k===k);if(!q)return;const ids=q.cs.filter(c=>old(c,ms)).map(c=>c.id).reverse();if(!ids.length)return;
+  try{await read(ids)}catch(e){if(sel===k){msg="Couldn't load this chat. "+e.message;isErr=true}}draw()}
+let running=null;
+async function load(must){
+  if(running){await running;if(!must)return}
+  let end;running=new Promise(r=>end=r);
+  try{const r=await api("list");AG=Object.fromEntries(r.agents.map(a=>[a.id,a]));NAMES=r.names||{};convs=r.convs.filter(c=>AG[c.agent]);rows=r.rows;loaded=true;$("at").textContent="Updated "+clock(Date.now());$("at").className="";
+    if(want){const q=people().find(x=>x.p===want);want="";if(q){end();running=null;await open(q.k);return}}
+    draw();
+    const ids=[...new Set([...convs.filter(c=>sel===c.agent+"|"+c.phone&&old(c,5e3)),...convs.filter(c=>c.status!=="done"&&old(c,3e5))].map(c=>c.id))].slice(0,20);
+    if(ids.length){try{await read(ids)}catch{}draw()}
+  }catch(e){if(must)throw e;$("at").textContent=e.message;$("at").className="err";if(!loaded)$("sum").textContent="Couldn't load the chats"}
+  finally{end();running=null}
+}
+/* ---------- actions ---------- */
+async function act(f){if(busy)return;busy=true;isErr=false;draw();try{await f()}catch(e){msg=e.message;isErr=true}busy=false;draw()}
+const settle=async q=>{const ids=(q?.needs||[]).map(r=>r.id);if(ids.length)try{await api("close",{ids})}catch{}};
+$("take").onclick=()=>act(async()=>{
+  const q=people().find(x=>x.k===sel);if(!q)return;const n=q.ag.name,now=()=>people().find(x=>x.k===q.k);
+  if(!q.on){msg="Taking over…";draw();await api("note",{agent:q.aid,to:q.p,kind:"takeover",text:"{owner} is handling this chat himself. Stay silent."});await settle(q);await load(true);if(!now()?.on)throw new Error("The takeover didn't save. "+n+" is still answering.");msg="";return}
+  msg="Handing back…";draw();const said=q.own.filter(m=>m.t>=Date.parse(q.sw.createdAt)-5e3).map(m=>m.x);
+  await api("note",{agent:q.aid,to:q.p,kind:"handback",text:"{owner} handed this chat back. "+(said.length?"He told them: "+said.map(x=>"“"+x+"”").join(" | "):"He sent nothing.")});
+  await load(true);if(now()?.on)throw new Error("The hand-back didn't save. Try again.");msg=n+" has this chat again. She answers their next message.";
+});
+$("form").onsubmit=e=>{e.preventDefault();const k=sel,text=$("text").value.trim();if(!text)return;act(async()=>{
+  const q=k===NEW?fresh():people().find(x=>x.k===k),done=()=>{draft[k]="";if(sel===k){$("text").value="";grow()}};
+  if(k===ALL||(mode==="reem"&&!q.on&&q.ag.pause)){msg="Saving…";draw();await api("note",{agent:boss(),to:k===ALL?ALL:q.p,kind:"guidance",text});done();if(q)await settle(q);await load(true);msg=k===ALL?"Saved. "+bn()+" follows it from her next reply.":"Saved. "+bn()+" uses it the next time they write.";return}
+  const pay=!q.lastIn||Date.now()-q.lastIn>DAY,one=text.replace(/\s+/g," ");
+  if(k===NEW){if(q.p.length<10||q.p.length>15)throw new Error("Check the number: 8 digits for Kuwait, or with the country code.");if(!q.saved)throw new Error("Add their name for the greeting.");
+    const had=people().find(x=>x.aid===q.aid&&x.p===q.p);if(had&&had.lastIn&&Date.now()-had.lastIn<DAY){done();draft[had.k]=text;await open(had.k);msg="You already have an open chat with them, so this one is free. Tap Send.";return}}
+  if(pay){if(one.length<8)throw new Error("Write a little more, at least 8 characters.");if(one.length>700)throw new Error("Too long for a paid message. Keep it under 700 characters.");
+    if(armed!==q.k+one){armed=q.k+one;msg="Costs "+cost(q.p)+". Tap again to send it.";return}armed=""}
+  msg="Sending…";draw();
+  try{await api("send",{agent:q.aid,to:q.p,text:pay?one:text,paid:pay,takenOver:q.on,name:pay?greet(q,one):"",saveName:k===NEW?q.saved:""})}
+  catch(x){throw x.unsure?new Error("Not sure it went out. Check the chat before sending it again."):x}
+  done();await settle(q);if(k===NEW){$("nTo").value=$("nName").value=""}
+  msg=pay?"Sent, "+cost(q.p)+". Their answer shows up here.":"Sent.";
+  try{await load(true);if(k===NEW){const h=q.aid+"|"+q.p;for(let i=0;i<3&&!people().some(x=>x.k===h);i++){await wait(3e3);await load(true)}if(sel===NEW&&people().some(x=>x.k===h)){const m=msg;await open(h);msg=m}}}catch{}
+})};
+
+/* ---------- notifications ---------- */
+const canPush=()=>!DEMO&&"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+let level=mem.get("rs-push")||"";
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function setPush(l){
+  if(l==="off"){const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await api("push",{level:"off",sub:s.toJSON()});await s.unsubscribe()}level="off";mem.set("rs-push",level);return}
+  const p=await Notification.requestPermission();if(p!=="granted")throw new Error("Notifications are blocked. Turn them on in iPhone Settings, Notifications, Red Solutions.");
+  const reg=await navigator.serviceWorker.ready,key=(await api("pushkey")).key;
+  const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(key)});
+  await api("push",{level:l,sub:s.toJSON()});level=l;mem.set("rs-push",l)}
+function drawAsk(){
+  const a=$("ask"),t=$("askt"),b=$("askb");b.hidden=false;
+  if(DEMO){a.hidden=false;t.textContent="Demo with made-up chats. Nothing here is sent.";b.hidden=true;return}
+  if(IOS&&!HOME){a.hidden=false;t.textContent="For notifications, tap Share in Safari, then Add to Home Screen, and open it from the icon.";b.hidden=true;return}
+  a.hidden=!loaded||!canPush()||!!level;t.textContent="Get a notification when a chat needs you.";b.textContent="Turn on notifications"}
+$("askb").onclick=async()=>{const b=$("askb");b.disabled=true;try{await setPush("need");draw()}catch(e){$("askt").textContent=e.message;$("askt").className="err"}b.disabled=false};
+let setMsg="",setErr=false;
+function drawSet(){
+  const out=[el("h3","","Notifications")];
+  if(DEMO)out.push(el("p","note","In the real app, notifications are switched on here."));
+  else if(!canPush())out.push(el("p","note",IOS?"Add the app to your Home Screen first: tap Share in Safari, then Add to Home Screen. Open it from the icon and come back here.":"This browser can't show notifications."));
+  else for(const [v,l,s]of[["need","Only when I'm needed","A question, a problem, someone asking for a person, or a reply in a chat you took over"],["all","Every message","Also each new message to "+(bn()||"your assistant")],["off","Off",""]]){
+    const o=el("label","opt"),i=el("input"),d=el("span","",l);i.type="radio";i.name="lv";i.checked=(level||"off")===v;if(s)d.append(el("small","",s));
+    i.onchange=async()=>{setMsg="Saving…";setErr=false;drawSet();try{await setPush(v);setMsg=v==="off"?"Notifications are off.":"Saved."}catch(e){setMsg=e.message;setErr=true}drawSet();drawAsk()};o.append(i,d);out.push(o)}
+  if(setMsg)out.push(el("p",setErr?"err":"",setMsg));
+  out.push(el("h3","","This phone"),btn("btn",DEMO?"Leave the demo":"Sign out",async()=>{if(DEMO){location.href="./";return}try{if(canPush()&&level&&level!=="off")await setPush("off")}catch{}try{await api("logout")}catch{}mem.set("rs-push",null);mem.set(STORE,null);location.reload()}));
+  $("setb").replaceChildren(...out)}
+
+/* ---------- sign in ---------- */
+function show(){const s=DEMO||!!token;$("in").hidden=s;$("app").hidden=!s;$("inst").hidden=!IOS||HOME}
+const say=(t,bad)=>{$("inE").textContent=t;$("inE").className=bad?"err":""};
+$("ask1").onclick=async()=>{const b=$("ask1");b.disabled=true;say("Sending…");try{await api("code");$("cf").hidden=false;$("inP").hidden=true;b.className="link";b.textContent="Send a new code";say("Sent. It works for 10 minutes.");$("code").focus()}catch(e){say(e.message,1)}b.disabled=false};
+$("cf").onsubmit=async e=>{e.preventDefault();const c=dig($("code").value);if(c.length!==8)return say("The code has 8 digits.",1);$("go").disabled=true;say("Checking…");
+  try{const r=await api("login",{code:c,device:(IOS?"iPhone/iPad":"Browser")+(HOME?" app":"")});token=r.token;mem.set(STORE,token);$("code").value="";say("");show();draw();await load()}catch(x){say(x.message,1)}$("go").disabled=false};
+$("code").oninput=e=>{if(dig(e.target.value).length===8&&!$("go").disabled)$("cf").requestSubmit()};
+$("demo").onclick=()=>location.href="./?demo";
+
+/* ---------- start ---------- */
+const vv=window.visualViewport;const fit=()=>{const kb=vv&&innerHeight-vv.height>120;document.documentElement.style.setProperty("--h",kb?vv.height+"px":"100dvh");document.documentElement.style.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)};vv?.addEventListener("resize",fit);
+const go=p=>{p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
+if(!DEMO&&"serviceWorker"in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(!token)return;if(e.data?.open)go(e.data.open);else if(!document.hidden)load()})}
+want=dig(location.hash.match(/^#c=(\d+)/)?.[1]);if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+show();
+if(DEMO||token){draw();load().then(async()=>{if(canPush()&&level&&level!=="off"&&Notification.permission==="granted")try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(!s){level="";mem.set("rs-push",null);draw()}}catch{}})}
+let n=0;setInterval(()=>{if(document.hidden||busy||!(DEMO||token))return;n++;if((sel&&sel!==SET)||n%3===0){if(!isErr&&/^(Sent|Saved|Removed)/.test(msg))msg="";load()}},6e4);
+let hid=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hid=Date.now();else if((DEMO||token)&&Date.now()-hid>8e3)load()});
+
+/* ---------- demo: made-up business, made-up people, nothing leaves the phone ---------- */
+let D=null;
+async function demo(a,o){
+  await wait(180);const now=Date.now(),H=36e5,A="d1",B="d2";
+  D??=(()=>{const c=[],m={},add=(ag,ph,min,l)=>{const id="c"+c.length;c.push({id,agent:ag,phone:ph,start:(now-min*6e4)/1e3,status:"done",n:l.filter(x=>x[0]==="them").length,title:""});m[id]=l.map((x,i)=>({who:x[0],t:now-min*6e4+i*7e4,x:x[1]}))};
+    add(A,"96500000001",14,[["them","هلا، عندكم توصيل اليوم؟"],["agent","هلا وغلا! إي عندنا، لي الساعة 9 بالليل. وين المنطقة؟"],["them","السالمية. وأبي خصم حق 10 علب"],["agent","ثواني أتأكد لك من الخصم."]]);
+    add(A,"96500000002",46,[["them","Can I speak to someone from the team please?"],["agent","Of course. I've asked them to join this chat."]]);
+    add(A,"96500000003",190,[["them","Do you do corporate gift boxes?"],["agent","Yes, from 20 boxes. When do you need them?"],["them","Mid January, 40 boxes"],["agent","Got it. The team will send you options today."]]);
+    add(B,"96500000004",75,[["them","أبي أحجز طاولة حق 6 باچر"],["agent","أبشر. أي ساعة؟"],["them","8 ونص"],["agent","تم الحجز، 6 أشخاص باچر 8:30."]]);
+    add(B,"96500000005",1500,[["agent","Hi Noor, your table for Thursday is confirmed."]]);
+    return{c,m,id:10,rows:[{id:1,assistant:A,about:"96500000001",kind:"task",text:"QUESTION: They want a discount on 10 boxes. How much can I offer?",status:"open",createdAt:new Date(now-9*6e4).toISOString()},{id:2,assistant:A,about:"96500000002",kind:"task",text:"HUMAN REQUESTED: She wants to talk to someone about a late order.",status:"open",createdAt:new Date(now-44*6e4).toISOString()},{id:3,assistant:A,about:ALL,kind:"guidance",text:"Delivery is free this week for orders above 15 KD.",status:"open",createdAt:new Date(now-DAY).toISOString()}]}})();
+  const row=r=>D.rows.push({id:++D.id,status:"open",createdAt:new Date().toISOString(),...r});
+  if(a==="list")return{ok:true,agents:[{id:A,name:"Sara",pause:true,look:{ar:"هلا {n} 👋 وياك سارة. {t}",en:"Hi {n} 👋 This is Sara. {t}"},noName:{ar:"والله",en:"there"}},{id:B,name:"Bookings",pause:false,look:{ar:"هلا {n} 👋 {t}",en:"Hi {n} 👋 {t}"},noName:{ar:"والله",en:"there"}}],names:{"96500000001":["أم خالد","Customer"],"96500000002":["Dana","Customer"],"96500000003":["Gulf Office Co.","Company"],"96500000004":["بدر","Booking"],"96500000005":["Noor","Booking"]},convs:structuredClone(D.c),rows:structuredClone(D.rows)};
+  if(a==="chats")return{ok:true,chats:o.ids.map(id=>({id,status:"done",msgs:D.m[id]||[]}))};
+  if(a==="note")row({assistant:o.agent,about:o.to,kind:o.kind,text:o.text});
+  if(a==="close")for(const r of D.rows)if(o.ids.includes(r.id))r.status="done";
+  if(a==="send"){if(o.paid){const id="c"+D.c.length;D.c.push({id,agent:o.agent,phone:o.to,start:Date.now()/1e3,status:"done",n:0,title:""});D.m[id]=[{who:"agent",t:Date.now(),x:o.text}];if(o.saveName)row({assistant:o.agent,about:o.to,kind:"contact",text:o.saveName,status:"log"})}else row({assistant:o.agent,about:o.to,kind:"human_msg",text:o.text,status:"log"})}
+  return{ok:true}}
+}
+</script></body></html>

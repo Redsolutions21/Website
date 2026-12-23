@@ -106,14 +106,19 @@ function draw(){
 let sig="",held=new Map();const kept=(use,k,f)=>{const e=held.get(k)||f();use.set(k,e);return e};
 const tellBox=r=>{const d=el("div","tell",r.text);d.dir="auto";d.prepend(el("small","",t("You told {n}",{n:bn()})));if(r.t)d.append(el("small","",clock(r.t)));d.append(btn("link",t("Remove"),()=>act(async()=>{msg=t("Removing…");draw();await api("close",{ids:[r.id]});await load(true);msg=t("Removed.")})));return d};
 const zoom=u=>{$("zoom").querySelector("img").src=u;$("zoom").hidden=false};$("zoom").onclick=()=>{$("zoom").hidden=true};
-/* voice: the recording holds the agent's own voice; what the other person says is saved as text only */
+/* voice: the recording holds the agent's own voice; voice notes people send are saved one by one, since 23 Dec 2026 */
+const NOTES=1797991540000;
 let player=null,playing="",stage="";const sound={},cut={};
 // iPhone only lets sound start inside the tap itself, so a silent clip starts there and the reply follows on the same player
 const HUSH="data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==";
-const face=b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on&&stage!=="load"?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.classList.toggle("load",on&&stage==="load");b.lastChild.textContent=!on?(b.dataset.e||t("Voice reply")):stage==="load"?t("Loading…"):t("Playing, tap to stop")};
+const face=b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on&&stage!=="load"?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.classList.toggle("load",on&&stage==="load");b.lastChild.textContent=!on?(b.dataset.e||t(b.dataset.n?"Voice note":"Voice reply")):stage==="load"?t("Loading…"):t("Playing, tap to stop")};
 const draw2=()=>document.querySelectorAll(".vn").forEach(face);
 const hush=()=>{playing="";stage="";player?.pause();draw2()};
-const decode=async buf=>{for(const hz of[16e3,44100])try{return await new OfflineAudioContext(1,1,hz).decodeAudioData(buf.slice(0))}catch{}throw new Error("bad")};
+const decode=async buf=>{for(const hz of[16e3,44100])try{return await new OfflineAudioContext(1,1,hz).decodeAudioData(buf.slice(0))}catch{}
+  // older iPhones can't read WhatsApp's voice format, so a small reader does it
+  try{if(!window["ogg-opus-decoder"])await new Promise((y,n)=>{const e=el("script");e.src="opus.js?v=9";e.onload=y;e.onerror=n;document.head.append(e)});
+    const o=new window["ogg-opus-decoder"].OggOpusDecoder();await o.ready;const r=await o.decodeFile(new Uint8Array(buf));o.free();if(!r.samplesDecoded)throw 0;
+    return{sampleRate:r.sampleRate,duration:r.samplesDecoded/r.sampleRate,getChannelData:()=>r.channelData[0]}}catch{throw new Error("bad")}};
 // one reply as its own small sound file: from its first sound to its last, before the next message starts
 function clip(a,from,to){
   const hz=a.sampleRate,d=a.getChannelData(0),q=Math.round(hz/50);let i=Math.max(0,Math.floor(from*hz)),j=Math.min(d.length,Math.ceil(to*hz));
@@ -124,15 +129,15 @@ function clip(a,from,to){
   for(let k=0;k<n;k++)v.setInt16(44+k*2,Math.max(-1,Math.min(1,d[i+k]))*32767,true);
   return URL.createObjectURL(new Blob([v.buffer],{type:"audio/wav"}))}
 async function voice(cid,m,b){
-  const key=cid+m.at;if(playing===key){hush();return}
+  const note=m.v==="note",key=(note?"n":"")+cid+m.at,src=note?key:cid;if(playing===key){hush();return}
   player??=new Audio();player.onended=null;player.pause();playing=key;stage="load";delete b.dataset.e;
   if(!cut[key]&&!DEMO){player.src=HUSH;player.play().catch(()=>{})}draw2();
   const mine=()=>playing===key;
   try{
     if(!cut[key]){if(DEMO)throw new Error(t("No sound in the demo"));
-      sound[cid]??=api("audio",{id:cid}).then(r=>decode(Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0)).buffer));
-      let a;try{a=await sound[cid]}catch(e){delete sound[cid];throw e}
-      cut[key]=clip(a,Math.max(m.at-2,m.from||0),m.end||a.duration);if(!mine())return;if(!cut[key])throw new Error(t("No sound was saved for this one."))}
+      sound[src]??=api("audio",{id:cid,...(note?{t:m.t}:{})}).then(r=>decode(Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0)).buffer));
+      let a;try{a=await sound[src]}catch(e){delete sound[src];throw e}
+      cut[key]=note?clip(a,0,a.duration):clip(a,Math.max(m.at-2,m.from||0),m.end||a.duration);if(!mine())return;if(!cut[key])throw new Error(t("No sound was saved for this one."))}
     if(player.src!==cut[key]){player.src=cut[key];player.load()}else player.currentTime=0;
     await player.play();if(!mine())return;stage="on";player.onended=hush;draw2()}
   catch(e){if(!mine())return;b=[...document.querySelectorAll(".vn")].find(x=>x.dataset.k===key)||b;b.dataset.e=e.name==="NotAllowedError"?t("Ready. Tap again to play"):e.message==="bad"||e.name!=="Error"?t("Couldn't play it. Tap to try again."):e.message;hush()}}
@@ -140,8 +145,9 @@ function bubble(m,q,nm){
   const e=el("div","m "+(m.who==="them"?"":m.who==="me"?"me":"us"));e.dir="auto";
   const x=m.x||"",qt=x.match(/^\[In reply to (?:user|agent) message: "([\s\S]*?)"\]\s*/);if(qt)e.append(el("span","q",qt[1].slice(0,90)));
   for(const f of m.f||[]){if(f.m.startsWith("image")){const i=el("img");i.src=f.u;i.alt=t("Photo");i.onclick=()=>zoom(i.src);e.append(i)}else{const a=el("a","file");a.href=f.u;a.target="_blank";a.rel="noopener";a.append(svg("M7 3h7l5 5v13H7zM14 3v5h5"),el("span","",f.n));e.append(a)}}
-  if(m.v==="note")e.append(el("small","",t("Voice note, saved as text")));
-  if(m.v==="said"){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=m.c+m.at;b.append(el("span"),el("span"));e.append(b);face(b)}
+  const heard=m.v==="note"&&q.ag.pause&&m.t>=NOTES;
+  if(m.v==="note"&&!heard)e.append(el("small","",t("Voice note, saved as text")));
+  if(m.v==="said"||heard){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=(heard?"n":"")+m.c+m.at;if(heard)b.dataset.n=1;b.append(el("span"),el("span"));e.append(b);face(b)}
   e.append(x.slice(qt?qt[0].length:0).replace(/^User reacted with /,t("Reacted ")),el("small","",(m.who==="them"?(m.v==="call"?t("On a call")+" · ":""):m.who==="me"?(m.by&&m.by!==ME.name?m.by:t("You"))+" · ":nm+" · ")+clock(m.t)));if(m.lost)e.append(el("small","lost",t("Not delivered. Their 24 hours had passed.")));return e}
 function drawChat(q){
   $("chat").hidden=!q;$("empty").hidden=!!q||!$("pane").hidden;if(!q){sig="";held=new Map();return}$("pane").hidden=true;
@@ -259,7 +265,7 @@ $("demo").onclick=()=>location.href="./?demo";
 const vv=window.visualViewport;vv?.addEventListener("resize",()=>{const kb=innerHeight-vv.height>120,s=document.documentElement.style;s.setProperty("--h",kb?vv.height+"px":"100dvh");s.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)});
 const jump=p=>{if(p==="todo"){go("todo");window.studioLoad?.();return}p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
 addEventListener("load",async()=>{
-  try{CFG=await(await fetch("config.json?v=8")).json()}catch{CFG={}}
+  try{CFG=await(await fetch("config.json?v=9")).json()}catch{CFG={}}
   document.title=CFG.name||"App";document.querySelectorAll(".logo").forEach(i=>{i.src=CFG.logo;i.alt=CFG.name});
   if(CFG.blue){document.documentElement.style.setProperty("--blue",`light-dark(${CFG.blue[0]},${CFG.blue[1]})`)}
   if(DEMO)$("mf").href="manifest-demo.json";$("em").value=mem.get("rs-mail")||"";words();

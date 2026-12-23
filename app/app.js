@@ -40,7 +40,10 @@ function people(){
     const lastAct=Math.max(0,...mine.filter(r=>["takeover","handback","human_msg","guidance"].includes(r.kind)).map(r=>r.id));
     const needs=mine.filter(r=>NEED.test(r.text||"")&&r.status==="open").sort((a,b)=>b.id-a.id),ask=needs[0];
     const own=mine.filter(r=>r.kind==="human_msg"||(r.kind==="guidance"&&r.text.startsWith(SENT))).map(r=>({who:"me",by:r.by,t:Date.parse(r.createdAt),x:r.text.replace(SENT,"")}));
-    const sent=rows.filter(r=>r.assistant===aid).map(r=>[r,OUT.exec(r.text||"")]).filter(([,m])=>m&&m[1]===p).map(([r,m])=>({who:"agent",t:Date.parse(r.createdAt),x:m[2],id:"o"+r.id})).filter(o=>!cs.some(c=>Math.abs(c.start*1e3-o.t)<6e4&&(!det[c.id]?.msgs.length||det[c.id].msgs[0].who==="agent")));
+    // what the agent sent first: the same message also opens the conversation, so each one is shown once, at the time it really went out
+    const flat=x=>String(x||"").replace(/\s+/g," ").trim(),out=rows.filter(r=>r.assistant===aid).map(r=>[r,OUT.exec(r.text||"")]).filter(([,m])=>m&&m[1]===p).map(([r,m])=>({who:"agent",t:Date.parse(r.createdAt),x:m[2],id:"o"+r.id})).sort((a,b)=>b.t-a.t),used=new Set();
+    for(const c of cs){const f=det[c.id]?.msgs.find(m=>m.who==="agent");if(!f||f!==det[c.id].msgs[0])continue;f.t0??=f.t;const o=out.find(o=>!used.has(o)&&o.t<=f.t0+6e4&&flat(f.x).includes(flat(o.x)));if(o){used.add(o);f.t=Math.min(f.t0,o.t)}}
+    const sent=out.filter(o=>!used.has(o)&&!cs.some(c=>Math.abs(c.start*1e3-o.t)<6e4&&(!det[c.id]?.msgs.length||det[c.id].msgs[0].who==="agent")));
     const told=mine.filter(r=>r.kind==="guidance"&&!r.text.startsWith(SENT)&&r.status==="open").map(r=>({who:"tell",t:Date.parse(r.createdAt),x:r.text,id:r.id}));
     let lastIn=0,last=0,n=0,prev="";
     for(const c of cs){const s=c.start*1e3,d=det[c.id];
@@ -48,7 +51,7 @@ function people(){
       else{n+=c.n;if(c.n)lastIn=Math.max(lastIn,s);if(s>=last){last=s;if(c.title)prev=c.title}}}
     for(const o of own)if(o.t>=last){last=o.t;prev=t("You: ")+o.x}
     const wrote=cs.flatMap(c=>det[c.id]?det[c.id].msgs.filter(m=>m.who==="them").map(m=>m.t):c.n?[c.start*1e3]:[]);
-    for(const o of sent){o.lost=!wrote.some(w=>w<=o.t+6e4&&o.t-w<DAY);if(o.t>=last){last=o.t;prev=(o.lost?t("Not delivered")+": ":"")+o.x}}
+    for(const o of sent){o.lost=!wrote.some(w=>w<=o.t+6e4&&o.t-w<DAY)&&cs.every(c=>det[c.id]||c.start*1e3<o.t);if(o.t>=last){last=o.t;prev=(o.lost?t("Not delivered")+": ":"")+o.x}}
     // a chat that is still running has no transcript yet: these rows come from the agent as it happens
     const upTo=Math.max(0,...cs.flatMap(c=>det[c.id]?.msgs.length?[det[c.id].msgs.at(-1).t]:[]))+2e4;let at=0;
     const live=LIVE.filter(m=>m.agent===aid&&m.phone===p&&m.t>upTo).sort((a,b)=>a.id-b.id).map(m=>{if(m.who==="them"){at=m.t;return{who:"them",t:m.t,x:m.x||t("New message"),id:"l"+m.id}}return{who:"agent",t:at?at+8e3:m.t,x:m.x,id:"l"+m.id}});
@@ -103,31 +106,42 @@ function draw(){
 let sig="",held=new Map();const kept=(use,k,f)=>{const e=held.get(k)||f();use.set(k,e);return e};
 const tellBox=r=>{const d=el("div","tell",r.text);d.dir="auto";d.prepend(el("small","",t("You told {n}",{n:bn()})));if(r.t)d.append(el("small","",clock(r.t)));d.append(btn("link",t("Remove"),()=>act(async()=>{msg=t("Removing…");draw();await api("close",{ids:[r.id]});await load(true);msg=t("Removed.")})));return d};
 const zoom=u=>{$("zoom").querySelector("img").src=u;$("zoom").hidden=false};$("zoom").onclick=()=>{$("zoom").hidden=true};
-/* voice notes: one recording per conversation, each note starts at its own second */
-let player=null,playing="",stage="";const clips={};
-// iPhone only lets sound start inside the tap itself, so a silent clip starts there and the note follows on the same player
+/* voice: the recording holds the agent's own voice; what the other person says is saved as text only */
+let player=null,playing="",stage="";const sound={},cut={};
+// iPhone only lets sound start inside the tap itself, so a silent clip starts there and the reply follows on the same player
 const HUSH="data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==";
-const face=b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on&&stage!=="load"?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.classList.toggle("load",on&&stage==="load");b.lastChild.textContent=!on?(b.dataset.e||t("Voice note")):stage==="load"?t("Loading…"):t("Playing, tap to stop")};
+const face=b=>{const on=b.dataset.k===playing;b.firstChild.replaceChildren(svg(on&&stage!=="load"?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"));b.classList.toggle("load",on&&stage==="load");b.lastChild.textContent=!on?(b.dataset.e||t("Voice reply")):stage==="load"?t("Loading…"):t("Playing, tap to stop")};
 const draw2=()=>document.querySelectorAll(".vn").forEach(face);
 const hush=()=>{playing="";stage="";player?.pause();draw2()};
+const decode=async buf=>{for(const hz of[16e3,44100])try{return await new OfflineAudioContext(1,1,hz).decodeAudioData(buf.slice(0))}catch{}throw new Error("bad")};
+// one reply as its own small sound file: from its first sound to its last, before the next message starts
+function clip(a,from,to){
+  const hz=a.sampleRate,d=a.getChannelData(0),q=Math.round(hz/50);let i=Math.max(0,Math.floor(from*hz)),j=Math.min(d.length,Math.ceil(to*hz));
+  const loud=k=>{for(let x=k;x<Math.min(k+q,d.length);x+=4)if(Math.abs(d[x])>.004)return true;return false};
+  while(i<j&&!loud(i))i+=q;while(j>i&&!loud(j-q))j-=q;if(j-i<hz/5)return null;
+  i=Math.max(0,i-q*5);j=Math.min(d.length,j+q*15);const n=j-i,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,k)=>v.setUint8(o+k,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,hz,true);v.setUint32(28,hz*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let k=0;k<n;k++)v.setInt16(44+k*2,Math.max(-1,Math.min(1,d[i+k]))*32767,true);
+  return URL.createObjectURL(new Blob([v.buffer],{type:"audio/wav"}))}
 async function voice(cid,m,b){
   const key=cid+m.at;if(playing===key){hush();return}
-  player??=new Audio();player.ontimeupdate=player.onended=null;player.pause();playing=key;stage="load";delete b.dataset.e;const first=!clips[cid];
-  if(first&&!DEMO){player.src=HUSH;player.play().catch(()=>{})}draw2();
+  player??=new Audio();player.onended=null;player.pause();playing=key;stage="load";delete b.dataset.e;
+  if(!cut[key]&&!DEMO){player.src=HUSH;player.play().catch(()=>{})}draw2();
   const mine=()=>playing===key;
   try{
-    if(first){clips[cid]=DEMO?null:await api("audio",{id:cid}).then(r=>URL.createObjectURL(new Blob([Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0))],{type:"audio/mpeg"})));if(!mine())return;if(!clips[cid])throw new Error(t("No sound in the demo"))}
-    if(player.src!==clips[cid]){player.src=clips[cid];player.load()}
-    const go=player.play();
-    go.catch(()=>{});if(player.readyState<1){const meta=new Promise((a,z)=>{const k=setTimeout(()=>z(new Error("slow")),15e3),f=g=>()=>{clearTimeout(k);g()};player.addEventListener("loadedmetadata",f(a),{once:true});player.addEventListener("error",f(()=>z(new Error("bad"))),{once:true})});meta.catch(()=>{});await Promise.race([meta,go.then(()=>meta)])}
-    if(!mine())return;player.currentTime=m.at;await go;if(!mine())return;stage="on";
-    player.ontimeupdate=()=>{if(m.end&&player.currentTime>=m.end)hush()};player.onended=hush;draw2()}
-  catch(e){if(!mine())return;b=[...document.querySelectorAll(".vn")].find(x=>x.dataset.k===key)||b;b.dataset.e=e.name==="NotAllowedError"?t("Ready. Tap again to play"):["slow","bad"].includes(e.message)||e.name!=="Error"?t("Couldn't play it. Tap to try again."):e.message;hush()}}
+    if(!cut[key]){if(DEMO)throw new Error(t("No sound in the demo"));
+      sound[cid]??=api("audio",{id:cid}).then(r=>decode(Uint8Array.from(atob(r.audio),c=>c.charCodeAt(0)).buffer));
+      let a;try{a=await sound[cid]}catch(e){delete sound[cid];throw e}
+      cut[key]=clip(a,Math.max(m.at-2,m.from||0),m.end||a.duration);if(!mine())return;if(!cut[key])throw new Error(t("No sound was saved for this one."))}
+    if(player.src!==cut[key]){player.src=cut[key];player.load()}else player.currentTime=0;
+    await player.play();if(!mine())return;stage="on";player.onended=hush;draw2()}
+  catch(e){if(!mine())return;b=[...document.querySelectorAll(".vn")].find(x=>x.dataset.k===key)||b;b.dataset.e=e.name==="NotAllowedError"?t("Ready. Tap again to play"):e.message==="bad"||e.name!=="Error"?t("Couldn't play it. Tap to try again."):e.message;hush()}}
 function bubble(m,q,nm){
   const e=el("div","m "+(m.who==="them"?"":m.who==="me"?"me":"us"));e.dir="auto";
   const x=m.x||"",qt=x.match(/^\[In reply to (?:user|agent) message: "([\s\S]*?)"\]\s*/);if(qt)e.append(el("span","q",qt[1].slice(0,90)));
   for(const f of m.f||[]){if(f.m.startsWith("image")){const i=el("img");i.src=f.u;i.alt=t("Photo");i.onclick=()=>zoom(i.src);e.append(i)}else{const a=el("a","file");a.href=f.u;a.target="_blank";a.rel="noopener";a.append(svg("M7 3h7l5 5v13H7zM14 3v5h5"),el("span","",f.n));e.append(a)}}
-  if(m.v==="note"){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=m.c+m.at;b.append(el("span"),el("span"));e.append(b);face(b)}
+  if(m.v==="note")e.append(el("small","",t("Voice note, saved as text")));
+  if(m.v==="said"){const b=btn("vn","",()=>voice(m.c,m,b));b.dataset.k=m.c+m.at;b.append(el("span"),el("span"));e.append(b);face(b)}
   e.append(x.slice(qt?qt[0].length:0).replace(/^User reacted with /,t("Reacted ")),el("small","",(m.who==="them"?(m.v==="call"?t("On a call")+" · ":""):m.who==="me"?(m.by&&m.by!==ME.name?m.by:t("You"))+" · ":nm+" · ")+clock(m.t)));if(m.lost)e.append(el("small","lost",t("Not delivered. Their 24 hours had passed.")));return e}
 function drawChat(q){
   $("chat").hidden=!q;$("empty").hidden=!!q||!$("pane").hidden;if(!q){sig="";held=new Map();return}$("pane").hidden=true;
@@ -170,7 +184,7 @@ $("newb").onclick=()=>{if(!loaded)return;$("nAg").replaceChildren(...Object.entr
 $("refresh").onclick=()=>{msg="";load();window.studioLoad?.()};
 
 /* ---------- loading ---------- */
-async function read(ids){for(let i=0;i<ids.length;i+=20){const r=await api("chats",{ids:ids.slice(i,i+20)});for(const c of r.chats){const vs=c.msgs.filter(m=>m.at!=null),t0=c.msgs[0]&&vs[0]?vs[0].t-vs[0].at*1e3:0;for(const m of c.msgs)m.c=c.id;for(const m of vs){const nx=c.msgs.find(x=>x.who==="agent"&&x.t>m.t);if(nx)m.end=(nx.t-t0)/1e3}det[c.id]={at:Date.now(),status:c.status,msgs:c.msgs}}}}
+async function read(ids){for(let i=0;i<ids.length;i+=20){const r=await api("chats",{ids:ids.slice(i,i+20)});for(const c of r.chats){const t0=c.msgs.find(m=>m.at!=null),z=t0?t0.t-t0.at*1e3:0;c.msgs.forEach((m,i)=>{m.c=c.id;if(m.v!=="said")return;const n=c.msgs.slice(i+1).find(x=>x.t>m.t),p=c.msgs.slice(0,i).filter(x=>x.t<m.t).at(-1);if(n)m.end=(n.t-z)/1e3;if(p)m.from=(p.t-z)/1e3});det[c.id]={at:Date.now(),status:c.status,msgs:c.msgs}}}}
 const old=(c,ms)=>{const d=det[c.id];return!d||((c.status!=="done"||d.status!=="done")&&Date.now()-d.at>ms)||(d.msgs.some(m=>m.f)&&Date.now()-d.at>6e5)};
 async function details(k,ms=5e3){const q=people().find(x=>x.k===k);if(!q)return;const ids=q.cs.filter(c=>old(c,ms)).map(c=>c.id).reverse();if(!ids.length)return;
   try{await read(ids)}catch(e){if(sel===k){msg=t("Couldn't load this chat.")+" "+e.message;isErr=true}}draw()}
@@ -245,7 +259,7 @@ $("demo").onclick=()=>location.href="./?demo";
 const vv=window.visualViewport;vv?.addEventListener("resize",()=>{const kb=innerHeight-vv.height>120,s=document.documentElement.style;s.setProperty("--h",kb?vv.height+"px":"100dvh");s.setProperty("--sb",kb?"0px":"env(safe-area-inset-bottom)");if(kb)scrollTo(0,0)});
 const jump=p=>{if(p==="todo"){go("todo");window.studioLoad?.();return}p=dig(p);if(!p)return;const q=people().find(x=>x.p===p);if(q){open(q.k);load()}else{want=p;load()}};
 addEventListener("load",async()=>{
-  try{CFG=await(await fetch("config.json?v=7")).json()}catch{CFG={}}
+  try{CFG=await(await fetch("config.json?v=8")).json()}catch{CFG={}}
   document.title=CFG.name||"App";document.querySelectorAll(".logo").forEach(i=>{i.src=CFG.logo;i.alt=CFG.name});
   if(CFG.blue){document.documentElement.style.setProperty("--blue",`light-dark(${CFG.blue[0]},${CFG.blue[1]})`)}
   if(DEMO)$("mf").href="manifest-demo.json";$("em").value=mem.get("rs-mail")||"";words();

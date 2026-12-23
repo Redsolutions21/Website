@@ -283,5 +283,8 @@ const AR={
 "Talking now": "يسولفون الحين",
 "Talking now. {n}'s newest reply shows with their next message.": "يسولفون الحين. آخر رد من {n} يطلع مع المسج الياي.",
 "Talking now. The messages show about 15 minutes after the chat goes quiet.": "يسولفون الحين. المسجات تطلع بعد ربع ساعة من ما يهدى الشات.",
-"Get a notification when someone writes.": "يوصلك تنبيه لما أحد يطرّش."
+"Get a notification when someone writes.": "يوصلك تنبيه لما أحد يطرّش.",
+"Voice reply": "رد صوتي",
+"Voice note, saved as text": "مسج صوتي، محفوظ كتابة",
+"No sound was saved for this one.": "ما انحفظ صوت حق هذا."
 };

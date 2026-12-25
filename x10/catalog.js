@@ -189,7 +189,7 @@ const X10_JUNIORS=[
   "was": 69
  }
 ];
-const X10_JR_BUNDLE={"p": 59, "was": 177};
+const X10_JR_BUNDLE={"p": 59};
 const x10Course=id=>X10_CATALOG.find(c=>c.id===id);
 const X10_LAUNCH=Date.parse('2026-11-19T00:00:00+03:00');
 const x10Open=()=>Date.now()>=X10_LAUNCH;

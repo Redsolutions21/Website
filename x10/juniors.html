@@ -69,7 +69,7 @@ footer{background:var(--navy);color:#fff;padding:28px 0;font-size:14px}footer a{
 <main id="v"></main>
 <footer><div class="wrap" id="ft"></div></footer>
 <dialog id="cd" aria-labelledby="cd_t"><div id="cd_in"></div></dialog>
-<script src="catalog.js?v=43b48adb"></script>
+<script src="catalog.js?v=20261225a"></script>
 <script src="auth.js?v=972bbd5b"></script>
 <script>
 let L='ar';try{const g=localStorage.getItem('x10_lang');if(g==='en'||g==='ar')L=g}catch(e){}
@@ -123,7 +123,7 @@ function render(){document.documentElement.lang=L;document.documentElement.dir=e
  <section style="padding-top:0" id="courses"><div class="wrap"><h2>${T('3 دورات، لكل عمر دورته','3 courses, one for each age')}</h2><p class="lead">${T('12 درساً قصيراً في كل دورة، مع أنشطة واختبارات قصيرة ومشروع نهائي.','12 short lessons in each course, with activities, short quizzes and a final project.')}</p>
   <div class="courses">${C.map(card).join('')}</div>
   <div class="bundle"><div><span class="tag">${T('للعائلة','For families')}</span><h3>${T('الدورات الثلاث معاً','All 3 courses together')}</h3><p>${T('لإخوة في أعمار مختلفة، أو لطفل يكبر معها خطوة بخطوة.','For brothers and sisters of different ages, or one child growing with them step by step.')}</p></div>
-  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="price"><b>${kd(BUNDLE.p)}</b><s>${kd(BUNDLE.was)}</s></div>${X10Auth.owns('juniors')?`<a class="btn" href="account.html">${T('دوراتي','My courses')}</a>`:(x10Open()?`<button class="btn red" type="button" onclick="buy('juniors')">${T('اشترِ الثلاث','Buy all 3')}</button>`:cdBtn())}</div></div></div></section>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="price"><b>${kd(BUNDLE.p)}</b>${BUNDLE.was?`<s>${kd(BUNDLE.was)}</s>`:''}</div>${X10Auth.owns('juniors')?`<a class="btn" href="account.html">${T('دوراتي','My courses')}</a>`:(x10Open()?`<button class="btn red" type="button" onclick="buy('juniors')">${T('اشترِ الثلاث','Buy all 3')}</button>`:cdBtn())}</div></div></div></section>
  <section style="padding-top:0"><div class="wrap"><h2>${T('كيف تعمل للوالدين','How it works for parents')}</h2><p class="lead">${T('كل شيء من حسابك أنت. لا يحتاج طفلك إلى حساب في أي أداة.','Everything runs from your own account. Your child does not need an account on any AI tool.')}</p>
   <div class="steps"><div class="st"><b>${T('اختر الدورة','Choose the course')}</b><span>${T('حسب عمر طفلك، واشترها من حسابك في X10.','By your child\'s age, bought on your X10 account.')}</span></div>
   <div class="st"><b>${T('اجلسا معاً','Sit together')}</b><span>${T('درس قصير في كل جلسة. للأعمار من 7 إلى 12، أنت بجانبه أو قريب منه.','One short lesson per sitting. For ages 7 to 12, you are beside them or close by.')}</span></div>
@@ -161,7 +161,7 @@ function renderCO(){const c=cOf(CO.id),x=en()?1:0;
  document.getElementById('cd_in').innerHTML=`<div class="cd-h"><button class="x" type="button" aria-label="${T('إغلاق','Close')}" onclick="document.getElementById('cd').close()">×</button><span class="tag">${T('إتمام الطلب','Checkout')}</span><h3 id="cd_t">${CO.plan==='all'?T('AI Juniors: الدورات الثلاث','AI Juniors: all 3 courses'):c.t[x]}</h3></div>
  <div class="cd-b" role="radiogroup" aria-label="${T('اختر','Choose')}">
  ${CO.only?'':`<label class="opt ${CO.plan==='one'?'on':''}"><input type="radio" name="pl" ${CO.plan==='one'?'checked':''} onchange="CO.plan='one';renderCO()"><div><b>${c.t[x]}</b><span>${c.band[x]} · ${T('دورة واحدة، وصول دائم','One course, lifetime access')}</span></div><em><s>${kd(c.was)}</s>${kd(c.p)}</em></label>`}
- <label class="opt ${CO.plan==='all'?'on':''}"><input type="radio" name="pl" ${CO.plan==='all'?'checked':''} onchange="CO.plan='all';renderCO()"><div><b>${T('الدورات الثلاث معاً','All 3 courses together')}</b><span>${T('للأعمار من 7 إلى 16، لكل أطفالك على حسابك.','Ages 7 to 16, for all your children on your account.')}</span></div><em><s>${kd(BUNDLE.was)}</s>${kd(BUNDLE.p)}</em></label>
+ <label class="opt ${CO.plan==='all'?'on':''}"><input type="radio" name="pl" ${CO.plan==='all'?'checked':''} onchange="CO.plan='all';renderCO()"><div><b>${T('الدورات الثلاث معاً','All 3 courses together')}</b><span>${T('للأعمار من 7 إلى 16، لكل أطفالك على حسابك.','Ages 7 to 16, for all your children on your account.')}</span></div><em>${BUNDLE.was?`<s>${kd(BUNDLE.was)}</s>`:''}${kd(BUNDLE.p)}</em></label>
  <div class="go"><div><small style="color:var(--mute)">${T('الإجمالي','Total')}</small><div class="tot">${kd(coTotal())}</div></div>${X10Auth.REAL?`<button type="button" class="btn red" id="ordBtn" onclick="sendOrder()">${T('ادفع الآن','Pay now')}</button>`:`<a class="btn red" href="${mail}">${T('أرسل الطلب بالبريد','Send the order by email')}</a>`}</div>
  <p class="note">${T('منتجات رقمية تُفتح فور الدفع، لذلك المبيعات نهائية. بإتمام الطلب توافق على','Digital products that open right after payment, so sales are final. By ordering you agree to the')} <a href="legal.html#refund" target="_blank" rel="noopener">${T('الشروط وسياسة الاسترداد','terms and refund policy')}</a>.</p>
  <div id="ordMsg" role="status"></div>

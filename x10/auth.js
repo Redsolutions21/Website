@@ -65,6 +65,8 @@ const X10Auth=(()=>{
   const r=await fetch(X10_CFG.SUPABASE_URL+'/functions/v1/x10-pay',{method:'POST',headers:{'Content-Type':'application/json',apikey:X10_CFG.SUPABASE_ANON,Authorization:'Bearer '+session.access_token},body:JSON.stringify({items,tag,back,lang:(localStorage.getItem('x10_lang')||'ar')})});
   const j=await r.json().catch(()=>({}));if(r.status===503)return {off:true};return j.link?{link:j.link}:{error:j.error||'error'}}catch(e){return {error:String(e)}}}
  /* after returning from UPayments: ask the server to check the payment, then read the order status */
+ /* the real amount of the buyer's own order, for sales tracking */
+ async function orderTotal(order){if(!REAL)return null;try{const c=await client();const {data}=await c.from('orders').select('total_kwd').eq('id',order).maybeSingle();return data?Number(data.total_kwd):null}catch(e){return null}}
  async function payStatus(order,track){if(!REAL)return 'paid';try{await fetch(X10_CFG.SUPABASE_URL+'/functions/v1/x10-pay-confirm',{method:'POST',headers:{'Content-Type':'application/json',apikey:X10_CFG.SUPABASE_ANON},body:JSON.stringify(track?{track_id:track,order}:{order})}).catch(()=>{});
   const c=await client();const {data}=await c.rpc('my_order_status',{p_order:order});return data||'unknown'}catch(e){return 'unknown'}}
  /* account page: any of my online orders still pending gets checked again with UPayments, so a paid order opens even if the customer never came back to the thanks page */
@@ -92,5 +94,5 @@ const X10Auth=(()=>{
  /* Apple / Google: the browser goes to Apple or Google and comes back here signed in */
  async function oauth(provider){if(!REAL)return {error:'demo'};const c=await client();
   const {error}=await c.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});return error?{error:error.message}:{}}
- return {REAL,load,channels,sendCode,checkCode,oauth,signUp,signIn,signOut,demoGrant,owns,course,resetPassword,verifyCode,confirmCode,resendSignup,setPassword,updateProfile,claimFree,order,pay,payStatus,recheck,pullProgress,pushProgress,get user(){return cache.user},get owned(){return cache.owned}}
+ return {REAL,load,channels,sendCode,checkCode,oauth,signUp,signIn,signOut,demoGrant,owns,course,resetPassword,verifyCode,confirmCode,resendSignup,setPassword,updateProfile,claimFree,order,pay,payStatus,orderTotal,recheck,pullProgress,pushProgress,get user(){return cache.user},get owned(){return cache.owned}}
 })();

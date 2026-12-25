@@ -65,6 +65,7 @@ footer{background:var(--navy);color:#fff;padding:28px 0;font-size:14px}footer a{
 @media (max-width:420px){.steps{grid-template-columns:1fr}}
 </style><link rel="canonical" href="https://www.solutionsbyred.com/x10/juniors.html">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "EducationalOrganization", "@id": "https://www.solutionsbyred.com/x10/#org", "name": "X10 Institute for Private Training", "alternateName": "X10 للتدريب الأهلي", "url": "https://www.solutionsbyred.com/x10/", "email": "x10@solutionsbyred.com", "address": {"@type": "PostalAddress", "addressCountry": "KW"}, "sameAs": ["https://www.instagram.com/x10academy.ai"]}, {"@type": "Course", "name": "مستكشفو الذكاء الاصطناعي", "alternateName": "AI Explorers", "description": "12 درساً قصيراً عن الذكاء الاصطناعي بالقصص والرسم والألعاب، مع أحد الوالدين.", "inLanguage": ["ar", "en"], "typicalAgeRange": "7-9", "provider": {"@id": "https://www.solutionsbyred.com/x10/#org"}, "url": "https://www.solutionsbyred.com/x10/juniors.html#kids7", "offers": {"@type": "Offer", "price": "19", "priceCurrency": "KWD", "category": "Paid", "availability": "https://schema.org/InStock"}, "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT35M"}}, {"@type": "Course", "name": "صنّاع الذكاء الاصطناعي", "alternateName": "AI Makers", "description": "12 درساً: كيف يعمل الذكاء الاصطناعي، وكتابة الطلبات، ومشروع أول.", "inLanguage": ["ar", "en"], "typicalAgeRange": "10-12", "provider": {"@id": "https://www.solutionsbyred.com/x10/#org"}, "url": "https://www.solutionsbyred.com/x10/juniors.html#kids10", "offers": {"@type": "Offer", "price": "25", "priceCurrency": "KWD", "category": "Paid", "availability": "https://schema.org/InStock"}, "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT50M"}}, {"@type": "Course", "name": "الذكاء الاصطناعي للمراهقين", "alternateName": "AI for Teens", "description": "12 درساً: المذاكرة والإبداع والأمان مع الذكاء الاصطناعي.", "inLanguage": ["ar", "en"], "typicalAgeRange": "13-16", "provider": {"@id": "https://www.solutionsbyred.com/x10/#org"}, "url": "https://www.solutionsbyred.com/x10/juniors.html#kids13", "offers": {"@type": "Offer", "price": "29", "priceCurrency": "KWD", "category": "Paid", "availability": "https://schema.org/InStock"}, "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT45M"}}]}</script>
+<script src="/px.js?v=1"></script>
 </head>
 <body>
 <header class="nav"><div class="wrap"><a class="brand" href="./"><img src="logo.png" alt="X10"><span id="bn"></span></a><span style="display:flex;gap:8px;align-items:center"><a class="lang" id="acc" href="account.html" style="text-decoration:none"></a><button class="lang" id="lb" type="button"></button></span></div></header>
@@ -106,7 +107,7 @@ footer{background:var(--navy);color:#fff;padding:28px 0;font-size:14px}footer a{
 <footer><div class="wrap" id="ft"></div></footer>
 <dialog id="cd" aria-labelledby="cd_t"><div id="cd_in"></div></dialog>
 <script src="catalog.js?v=20261225b"></script>
-<script src="auth.js?v=972bbd5b"></script>
+<script src="auth.js?v=20261226a"></script>
 <script>
 let L='ar';try{const g=localStorage.getItem('x10_lang');if(g==='en'||g==='ar')L=g}catch(e){}
 const en=()=>L==='en',T=(a,b)=>en()?b:a,kd=n=>en()?'KWD '+n:n+' د.ك';
@@ -187,10 +188,10 @@ function render(){document.documentElement.lang=L;document.documentElement.dir=e
 /* checkout: one course, or the three together */
 let CO={id:null,plan:'one'};
 const cOf=id=>C.find(c=>c.id===id);
-function buy(id){if(!x10Open())return;if(!X10Auth.user){location.href='account.html#buy-'+id;return}
+function buy(id){if(!x10Open())return;if(!X10Auth.user){pxTrack('AddToCart',id,id==='juniors'?BUNDLE.p:cOf(id).p);location.href='account.html#buy-'+id;return}
  if(id==='juniors'){if(X10Auth.owns('juniors')){location.href='account.html';return}CO={id:'kids7',plan:'all',only:true}}
  else{if(X10Auth.owns(id)){location.href=cOf(id).path;return}CO={id,plan:'one'}}
- renderCO();const d=document.getElementById('cd');if(!d.open)d.showModal()}
+ renderCO();const d=document.getElementById('cd');if(!d.open){d.showModal();pxTrack('InitiateCheckout',coItem(),coTotal())}}
 const coItem=()=>CO.plan==='all'?'juniors':CO.id,coTotal=()=>CO.plan==='all'?BUNDLE.p:cOf(CO.id).p;
 function renderCO(){const c=cOf(CO.id),x=en()?1:0;
  const mail=`mailto:${X10_MAIL}?subject=${encodeURIComponent('X10 order')}&body=${encodeURIComponent('X10 order: '+(CO.plan==='all'?'AI Juniors, all 3 courses':c.t[1])+'. Total: '+kd(coTotal())+'. Account email: '+(X10Auth.user?X10Auth.user.email:''))}`;

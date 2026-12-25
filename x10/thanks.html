@@ -18,8 +18,9 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.3;margin:10px 0 6px}
 .up{background:linear-gradient(150deg,var(--navy),var(--steel));color:#fff}.up p{opacity:.9}
 .lb{border:0;background:var(--card);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;float:inline-end}
 p.m{color:var(--mute);font-size:14px}
-</style></head><body><div class="wrap"><button class="lb" id="lb" type="button"></button><div id="v"></div></div>
-<script src="auth.js?v=972bbd5b"></script>
+</style><script src="/px.js?v=1"></script>
+</head><body><div class="wrap"><button class="lb" id="lb" type="button"></button><div id="v"></div></div>
+<script src="auth.js?v=20261226a"></script>
 <script src="catalog.js?v=20261225b"></script>
 <script>
 /* The payment link's return URL says what was bought, as the hash:
@@ -46,7 +47,10 @@ async function start(){if(OID&&X10Auth.REAL){msg(`<h1>${T('نتأكد من ال�
  let st='unknown';for(let i=0;i<15;i++){st=await X10Auth.payStatus(OID,TRK);if(st==='paid'||st==='failed')break;await new Promise(r=>setTimeout(r,2000))}
  if(st==='failed'){msg(`<h1>${T('ما تم الدفع','The payment did not go through')}</h1><p>${T('ما انخصم منك شي. تقدر تحاول مرة ثانية من صفحة الدورة.','You were not charged. You can try again from the course page.')}</p><p><a class="btn" href="./">${T('ارجع للدورات','Back to the courses')}</a></p>`);return}
  if(st!=='paid'){msg(`<h1>${T('وصلنا الدفع وقاعدين نأكده','We are confirming your payment')}</h1><p>${T('أحياناً ياخذ دقيقة. دوراتك بتطلع في حسابك أول ما يتأكد الدفع.','Sometimes it takes a minute. Your courses will appear in your account as soon as the payment is confirmed.')}</p><p><a class="btn" href="account.html">${T('اذهب إلى حسابي','Go to my account')}</a></p>`);return}
- PAID=true;try{const k='x10_sent_'+OID;if(!localStorage.getItem(k)){localStorage.setItem(k,'1');const t=(QS.get('t')||'').replace(/-?lib$/,''),j=X10_JUNIORS.find(x=>x.id===t),c=x10Course(t),v=t==='juniors'?X10_JR_BUNDLE.p:t==='all'?X10_ALL.p:j?j.p:c?c.p:X10_LIB.p;dataLayer.push({event:'purchase',ecommerce:{transaction_id:OID,currency:'KWD',value:v,items:[{item_id:t||'lib',price:v,quantity:1}]}})}}catch(e){}}
- await X10Auth.load().catch(()=>{});render()}
+ PAID=true}
+ await X10Auth.load().catch(()=>{});render();if(PAID)await tellSale()}
+/* once per order: tell analytics and Meta the real amount paid */
+async function tellSale(){try{const k='x10_sent_'+OID;if(localStorage.getItem(k))return;const v=await X10Auth.orderTotal(OID);if(v===null)return;localStorage.setItem(k,'1');const t=QS.get('t')||'',ids=[t.replace(/-?lib$/,''),/(^|-)lib$/.test(t)?'lib':''].filter(Boolean);
+ dataLayer.push({event:'purchase',ecommerce:{transaction_id:OID,currency:'KWD',value:v,items:ids.map(x=>({item_id:x,quantity:1}))}});if(v>0)pxTrack('Purchase',ids.length?ids:['order'],v,OID)}catch(e){}}
 document.getElementById('lb').onclick=()=>{L=en()?'ar':'en';try{localStorage.setItem('x10_lang',L)}catch(e){}render()};addEventListener('hashchange',render);start();
 </script></body></html>

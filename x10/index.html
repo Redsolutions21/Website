@@ -181,6 +181,7 @@ footer a{color:var(--navy)}
 .jrb h3{margin:6px 0 4px;font-size:22px;color:#fff}.jrb p{margin:0;opacity:.95;font-size:16px;max-width:640px}.jrb .jrt{display:inline-block;background:rgba(0,0,0,.2);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700}
 </style><link rel="canonical" href="https://www.solutionsbyred.com/x10/">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "EducationalOrganization", "@id": "https://www.solutionsbyred.com/x10/#org", "name": "X10 Institute for Private Training", "alternateName": "X10 للتدريب الأهلي", "url": "https://www.solutionsbyred.com/x10/", "email": "x10@solutionsbyred.com", "address": {"@type": "PostalAddress", "addressCountry": "KW"}, "sameAs": ["https://www.instagram.com/x10academy.ai"]}]}</script>
+<script src="/px.js?v=1"></script>
 </head>
 <body>
 <header class="nav">
@@ -294,7 +295,7 @@ footer a{color:var(--navy)}
 <dialog id="cd" aria-labelledby="cd_t"><div id="cd_in"></div></dialog>
 <footer><div class="wrap"><span data-i="ft">© 2026 X10 للتدريب الأهلي. الكويت.</span><span><span data-i="ftp">جزء من رد سولو شنز للاستشارات.</span> <a href="https://www.solutionsbyred.com" data-i="ftl">زيارة الموقع</a> · <span data-i="ftc">الصور توضيحية مولّدة بالذكاء الاصطناعي.</span><!--legal--> · <a href="legal.html">الشروط والسياسات · Terms and policies</a><!--/legal--></span></div></footer>
 
-<script src="auth.js?v=972bbd5b"></script>
+<script src="auth.js?v=20261226a"></script>
 <script src="catalog.js?v=20261225b"></script>
 <script>
 const EN={
@@ -527,13 +528,13 @@ function openC(id){const c=COURSES.find(x=>x.id===id),L=isEn()?c.en:c.ar,i=isEn(
 let CO={id:null,plan:'one',bump:false,lib:false};
 function buy(id,opts){opts=opts||{};
  if(!x10Open()){const P=x10Course(id);if(opts.lib||opts.plan==='all'||!P||P.p>0){if(P&&ONLINE[id])openC(id);else location.hash='programs';return}}
- if(!X10Auth.user){location.href='account.html#buy-'+(opts.lib?'lib':opts.plan==='all'?'all':id);return}
+ if(!X10Auth.user){const paid=opts.lib?BUMP.p:opts.plan==='all'?ALL.p:(ONLINE[id]||{}).p;if(paid)pxTrack('AddToCart',opts.lib?'lib':opts.plan==='all'?'all':id,paid);location.href='account.html#buy-'+(opts.lib?'lib':opts.plan==='all'?'all':id);return}
  const FC=x10Course(id);if(FC&&FC.p===0&&!opts.lib&&opts.plan!=='all'){if(X10Auth.owns(id)){location.href=FC.path;return}X10Auth.claimFree(id).then(r=>{location.href=r&&r.error?'account.html':FC.path});return}
  CO=Object.assign({id,plan:'one',bump:false,lib:false},opts);
  if(X10Auth.owns('all')&&!CO.lib){location.href='account.html';return}
  if(CO.lib&&X10Auth.owns('lib')){location.href='account.html';return}
  if(X10Auth.owns(id)&&!CO.lib){if(CO.plan!=='all'){location.href='account.html';return}}
- renderCO();const d=document.getElementById('cd');if(!d.open)d.showModal()}
+ renderCO();const d=document.getElementById('cd');if(!d.open){d.showModal();pxTrack('InitiateCheckout',coKey().split('+'),coTotal())}}
 const allPrice=()=>Math.max(0,ALL.p-credit());
 function coKey(){if(CO.lib)return 'lib';return (CO.plan==='all'?'all':CO.id)+(CO.bump?'+lib':'')}
 function coTotal(){if(CO.lib)return BUMP.p;return (CO.plan==='all'?allPrice():ONLINE[CO.id].p)+(CO.bump?BUMP.p:0)}

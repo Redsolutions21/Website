@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://www.solutionsbyred.com/</loc></url>
-<url><loc>https://www.solutionsbyred.com/replies/</loc></url>
-<url><loc>https://www.solutionsbyred.com/pricing/</loc></url>
-<url><loc>https://www.solutionsbyred.com/x10/</loc></url>
+<url><loc>https://www.solutionsbyred.com/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://www.solutionsbyred.com/pricing/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://www.solutionsbyred.com/replies/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://www.solutionsbyred.com/x10/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://www.solutionsbyred.com/x10/juniors.html</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://www.solutionsbyred.com/x10/holiday/</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>
